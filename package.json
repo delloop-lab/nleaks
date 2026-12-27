@@ -1,0 +1,48 @@
+{
+  "name": "nleaks",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "author": "Lou Schillaci (The Novita Group Pty Ltd)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/delloop-lab/nleaks.git"
+  },
+  "bugs": {
+    "url": "https://github.com/delloop-lab/nleaks/issues"
+  },
+  "homepage": "https://github.com/delloop-lab/nleaks#readme",
+  "description": "NLeaks — the dead-simple pre-launch security and hygiene auditor for solo builders. Find broken access controls, leaked keys and history secrets, public exposure, risky code and dependencies, missing database indexes, and silent forms, webhooks or email failures before launch day.",
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c yellow,cyan \"node --watch server/index.js\" \"vite\"",
+    "dev:api": "node --watch server/index.js",
+    "dev:web": "vite",
+    "build": "vite build",
+    "start": "node server/index.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.2.6",
+    "@fontsource-variable/jetbrains-mono": "^5.2.5",
+    "@fontsource/instrument-serif": "^5.2.6",
+    "adm-zip": "^0.5.16",
+    "cheerio": "^1.1.2",
+    "express": "^4.21.2",
+    "lucide-react": "^0.468.0",
+    "multer": "^2.0.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.1.0",
+    "tar": "^7.4.3",
+    "undici": "^7.2.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "vite": "^6.0.7"
+  }
+}
