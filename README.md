@@ -18,24 +18,34 @@ Every finding explains **what** was found, **why** it matters, **how to fix it**
 
 No signup. No install. No SDK. Scans are stored behind unguessable IDs.
 
-See **[NLEAKS.md](./NLEAKS.md)** for the complete standalone description of every check, input, report field, safety guarantee, and limitation.
+See **[NLEAKS.md](./NLEAKS.md)** for the complete standalone description of every check, input, report field, safety guarantee, and limitation, and **[CHANGELOG.md](./CHANGELOG.md)** for release notes.
 
 ## Quick start
 
-Requires **Node.js 22.5+** (developed and tested on Node 26).
+Requires **Node.js 22.5+** (CI tests Node 22 and 24; also tested on Node 26).
 
 ```bash
-npm install
+npm ci
 npm run build
 npm start
 # → http://localhost:3000
 ```
+
+If you want to change configuration, copy `.env.example` to `.env`. NLeaks loads `.env` automatically at startup (existing environment variables take precedence).
 
 For development with hot reload (API on `:3000`, Vite on `:5173`):
 
 ```bash
 npm run dev
 ```
+
+### Self-hosted production notes
+
+- Run `npm ci` and `npm run build` on the release checkout, then start with `npm start` under your process manager (systemd, PM2, Docker, etc.).
+- Persist the SQLite database directory (default `./data/nleaks.db`, configurable with `NLEAKS_DB_PATH`).
+- Terminate TLS at a reverse proxy and set `NLEAKS_TRUST_PROXY=1` only when exactly one trusted proxy sits in front; leave it unset when clients connect directly.
+- Keep `NLEAKS_ALLOW_PRIVATE=false` on public deployments, and set `HOST=127.0.0.1` when the reverse proxy runs on the same host.
+- Back up the SQLite database file for scan history; reports are stored behind their random scan IDs.
 
 Other scripts:
 
@@ -50,7 +60,7 @@ Other scripts:
 
 ## Configuration
 
-Copy `.env.example` to `.env` if you want to change the defaults. The server reads:
+Copy `.env.example` to `.env` if you want to change the defaults. The server loads `.env` at startup and reads:
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
