@@ -4,6 +4,13 @@ data/
 *.log
 .DS_Store
 Thumbs.db
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.db-shm
+*.db-wal
 
 .env
 .env.*

@@ -215,9 +215,231 @@ export function countLines(text) {
   return text.split(/\r?\n/);
 }
 
+// ---------------------------------------------------------------------------
+// Lightweight JS/TS source classification (comments, strings, templates, regex)
+// ---------------------------------------------------------------------------
+
+export const JS_CODE = 0;
+export const JS_COMMENT = 1;
+export const JS_STRING = 2;
+export const JS_TEMPLATE = 3;
+export const JS_REGEX = 4;
+
+const REGEX_PRECEDERS = new Set(['', '(', '[', '{', ',', ';', ':', '=', '!', '?', '&', '|', '+', '-', '*', '%', '~', '^', '<', '>', '/']);
+const REGEX_KEYWORDS = new Set(['return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete', 'void', 'throw', 'case', 'do', 'else', 'yield', 'await']);
+
+/**
+ * Classify every character in a JS/TS/JSX/TSX source as code, comment, string,
+ * template-literal text, or regex literal. Offsets are preserved so callers can
+ * filter regex matches by the kind at `match.index` without rewriting the source.
+ */
+export function classifyJs(source) {
+  const text = String(source ?? '');
+  const length = text.length;
+  const kinds = new Uint8Array(length);
+  if (length === 0) return kinds;
+
+  const mark = (from, to, kind) => {
+    const start = Math.max(0, from);
+    const end = Math.min(length, to);
+    for (let k = start; k < end; k += 1) kinds[k] = kind;
+  };
+
+  const canStartRegex = (lastToken) => REGEX_PRECEDERS.has(lastToken) || REGEX_KEYWORDS.has(lastToken);
+
+  const scanTemplate = (start) => {
+    mark(start, start + 1, JS_TEMPLATE);
+    let i = start + 1;
+    while (i < length) {
+      const ch = text[i];
+      if (ch === '\\') {
+        mark(i, i + 2, JS_TEMPLATE);
+        i += 2;
+        continue;
+      }
+      if (ch === '`') {
+        mark(i, i + 1, JS_TEMPLATE);
+        return i + 1;
+      }
+      if (ch === '$' && text[i + 1] === '{') {
+        mark(i, i + 2, JS_TEMPLATE);
+        i = scanCode(i + 2, true);
+        if (i < length && text[i] === '}') i += 1;
+        continue;
+      }
+      mark(i, i + 1, JS_TEMPLATE);
+      i += 1;
+    }
+    return length;
+  };
+
+  const scanCode = (start, stopAtBrace) => {
+    let i = start;
+    let braceDepth = 0;
+    let lastToken = '';
+    while (i < length) {
+      const ch = text[i];
+      const next = text[i + 1];
+      if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n') {
+        i += 1;
+        continue;
+      }
+      if (ch === '/' && next === '/') {
+        let end = i + 2;
+        while (end < length && text[end] !== '\n') end += 1;
+        mark(i, end, JS_COMMENT);
+        i = end;
+        continue;
+      }
+      if (ch === '/' && next === '*') {
+        const close = text.indexOf('*/', i + 2);
+        const end = close === -1 ? length : close + 2;
+        mark(i, end, JS_COMMENT);
+        i = end;
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        let j = i + 1;
+        let closed = false;
+        while (j < length) {
+          const c = text[j];
+          if (c === '\\') {
+            j += 2;
+            continue;
+          }
+          if (c === '\n' || c === '\r') break;
+          if (c === ch) {
+            j += 1;
+            closed = true;
+            break;
+          }
+          j += 1;
+        }
+        if (closed) {
+          mark(i, j, JS_STRING);
+          i = j;
+          lastToken = 'value';
+          continue;
+        }
+        // An unmatched quote before a newline is almost always an apostrophe
+        // in JSX text or template prose; treat it as ordinary code text.
+        lastToken = 'value';
+        i += 1;
+        continue;
+      }
+      if (ch === '`') {
+        i = scanTemplate(i);
+        lastToken = 'value';
+        continue;
+      }
+      if (ch === '/' && canStartRegex(lastToken)) {
+        let j = i + 1;
+        let inClass = false;
+        let closed = false;
+        while (j < length) {
+          const c = text[j];
+          if (c === '\\') {
+            j += 2;
+            continue;
+          }
+          if (c === '\n' || c === '\r') break;
+          if (c === '[') inClass = true;
+          else if (c === ']') inClass = false;
+          else if (c === '/' && !inClass) {
+            j += 1;
+            closed = true;
+            break;
+          }
+          j += 1;
+        }
+        if (closed) {
+          while (j < length && /[a-z]/i.test(text[j])) j += 1;
+          mark(i, j, JS_REGEX);
+          i = j;
+          lastToken = 'value';
+          continue;
+        }
+      }
+      if (/[A-Za-z_$]/.test(ch)) {
+        let j = i + 1;
+        while (j < length && /[\w$]/.test(text[j])) j += 1;
+        const word = text.slice(i, j);
+        lastToken = REGEX_KEYWORDS.has(word) ? word : 'value';
+        i = j;
+        continue;
+      }
+      if (/[0-9]/.test(ch)) {
+        let j = i + 1;
+        while (j < length && /[\w.]/.test(text[j])) j += 1;
+        lastToken = 'value';
+        i = j;
+        continue;
+      }
+      if (stopAtBrace) {
+        if (ch === '{') braceDepth += 1;
+        else if (ch === '}') {
+          if (braceDepth === 0) return i;
+          braceDepth -= 1;
+        }
+      }
+      if (ch === ')' || ch === ']' || ch === '}') lastToken = 'value';
+      else lastToken = ch;
+      i += 1;
+    }
+    return i;
+  };
+
+  scanCode(0, false);
+  return kinds;
+}
+
+/** Replace only JS/TS comments with spaces, preserving strings, templates, and offsets. */
+export function jsCommentMask(source, kinds = classifyJs(source)) {
+  const text = String(source ?? '');
+  const out = text.split('');
+  for (let i = 0; i < text.length; i += 1) {
+    if (kinds[i] === JS_COMMENT && text[i] !== '\n' && text[i] !== '\r') out[i] = ' ';
+  }
+  return out.join('');
+}
+
+/** Replace everything that is not executable code (strings, templates, regex, comments) with spaces. */
+export function jsCodeOnly(source, kinds = classifyJs(source)) {
+  const text = String(source ?? '');
+  const out = text.split('');
+  for (let i = 0; i < text.length; i += 1) {
+    if (kinds[i] !== JS_CODE && text[i] !== '\n' && text[i] !== '\r') out[i] = ' ';
+  }
+  return out.join('');
+}
+
 /** Strip JS/TS comments while preserving newlines and character offsets. */
 export function stripJsComments(source) {
-  return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (match) => match.replace(/[^\n]/g, ' '));
+  return jsCommentMask(source);
+}
+
+/**
+ * True when the env-var name at `index` is actually read from the environment
+ * (or destructured from one), not just mentioned in prose, UI copy, or a string.
+ */
+export function isEnvReferenceAt(source, index, kinds) {
+  const text = String(source ?? '');
+  if (kinds && kinds[index] !== JS_CODE) return false;
+  const before = text.slice(Math.max(0, index - 140), index);
+  if (/(?:\bprocess\s*\??\.\s*env|\bimport\.meta\.env|\bDeno\.env|\bBun\.env|\bos\.environ|\bos\.getenv|\benv)\s*(?:\.\s*$|\?\s*\.\s*$|\[\s*['"]\s*$|\.\s*get\s*\(\s*['"]\s*$|\(\s*['"]\s*$)/.test(before)) {
+    return true;
+  }
+  // Destructuring: `const { NAME } = process.env` / `{ NAME: alias } = import.meta.env`.
+  const beforeBlock = text.slice(Math.max(0, index - 400), index);
+  const afterBlock = text.slice(index, Math.min(text.length, index + 300));
+  const open = beforeBlock.lastIndexOf('{');
+  const close = afterBlock.indexOf('}');
+  if (open === -1 || close === -1) return false;
+  const insideBefore = beforeBlock.slice(open + 1);
+  const insideAfter = afterBlock.slice(0, close);
+  if (/[{}]/.test(insideBefore) || /[{}]/.test(insideAfter)) return false;
+  const tail = afterBlock.slice(close + 1);
+  return /^\s*=\s*(?:await\s+)?(?:process\s*\.\s*env|import\.meta\.env|Deno\.env|Bun\.env)\b/.test(tail);
 }
 
 const SEVERITY_NOTE = {

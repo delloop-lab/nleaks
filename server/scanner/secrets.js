@@ -1,4 +1,4 @@
-import { clampText, findingBase, hashValue, lineInfo, maskSecret, normalizePath, snippetAround } from './utils.js';
+import { JS_CODE, classifyJs, clampText, findingBase, hashValue, isEnvReferenceAt, lineInfo, maskSecret, normalizePath, snippetAround } from './utils.js';
 
 // ---------------------------------------------------------------------------
 // Provider-specific patterns. These are deliberately strict: a false alarm
@@ -249,7 +249,7 @@ function shannonEntropy(value) {
 }
 
 const PUBLIC_ENV_PREFIX = /^(?:NEXT_PUBLIC_|VITE_|REACT_APP_|PUBLIC_|NUXT_PUBLIC_|VUE_APP_|GATSBY_|EXPO_PUBLIC_)/;
-const PLACEHOLDER_WORDS = /(your[_-]?|example|sample|placeholder|change[_-]?me|replace[_-]?me|insert[_-]?|dummy|fake|mock|redacted|not[_-]?a[_-]?real|todo|xxxx|\.\.\.|…)/i;
+const PLACEHOLDER_WORDS = /(your[_-]?|example|sample|placeholder|change[_-]?me|replace[_-]?me|insert[_-]?|dummy|fake|mock|redacted|not[_-]?a[_-]?real|todo|xxxx|new[_-]?(?:password|passwd|secret|token|key)|\.\.\.|…)/i;
 
 function hasPublicPrefixOnLine(line) {
   const match = line.match(/\b([A-Z][A-Z0-9_]{5,})\s*[:=]/);
@@ -405,6 +405,10 @@ function inspectPublicEnvNames(file, ctx) {
   const text = file.text ?? '';
   if (!/(?:NEXT_PUBLIC_|VITE_|REACT_APP_|PUBLIC_|NUXT_PUBLIC_|VUE_APP_|GATSBY_|EXPO_PUBLIC_)/.test(text)) return;
   if (text.split('\n').slice(0, 40).some((line) => line.length > 4000)) return;
+  const isJs = /\.(?:[cm]?[jt]sx?|vue|svelte)$/i.test(normalizePath(file.path));
+  const kinds = isJs ? classifyJs(text) : null;
+  const rawPath = normalizePath(file.path);
+  const isEnvFile = kind === 'env' || /(^|\/)\.env(?:\.|$)/i.test(rawPath);
   PUBLIC_NAME_REGEX.lastIndex = 0;
   let match;
   while ((match = PUBLIC_NAME_REGEX.exec(text)) !== null) {
@@ -412,6 +416,14 @@ function inspectPublicEnvNames(file, ctx) {
     if (!isPublicPrefixSecretName(name)) continue;
     const info = lineInfo(text, match.index);
     if (/^(?:\/\/|\/\*|\*|#|<!--)/.test(info.text.trim())) continue;
+    if (isEnvFile) {
+      // Only an assignment in an env file defines the variable; prose/comments do not.
+      if (!new RegExp(`^\\s*(?:export\\s+)?${name}\\s*=`).test(info.text)) continue;
+    } else if (isJs) {
+      if (kinds[match.index] !== JS_CODE || !isEnvReferenceAt(text, match.index, kinds)) continue;
+    } else if (!isEnvReferenceAt(text, match.index, null)) {
+      continue;
+    }
     const dedupeKey = `public-name:${name}`;
     const loc = `${file.path}:${info.line}`;
     if (ctx.seen.has(dedupeKey)) {

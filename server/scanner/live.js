@@ -1,4 +1,7 @@
-import * as cheerio from 'cheerio';
+import { selectAll, selectOne } from 'css-select';
+import { render } from 'dom-serializer';
+import { textContent } from 'domutils';
+import { parseDocument } from 'htmlparser2';
 import { runDnsChecks } from './dns.js';
 import { scanLiveExposure } from './live-extras.js';
 import { nleaksFetch, NLeaksFetchError } from './safe-fetch.js';
@@ -7,6 +10,18 @@ import { clampText, findingBase, hashValue } from './utils.js';
 
 function shortHash(value) {
   return hashValue(value).slice(0, 12);
+}
+
+function select(dom, selector) {
+  return selectAll(selector, dom);
+}
+
+function innerHtml(node) {
+  return render(node.children ?? []);
+}
+
+function attr(node, name) {
+  return node?.attribs?.[name];
 }
 
 /** A short request path for the live audit log (never includes credentials or query secrets). */
@@ -643,7 +658,7 @@ async function probeExposedGit(origin, allowPrivate, update = () => {}) {
 async function runLiveSecrets({ origin, page, allowPrivate, update }) {
   const findings = [];
   const checks = [];
-  const $ = cheerio.load(page.html);
+  const doc = parseDocument(String(page.html ?? ''));
   const base = new URL(page.finalUrl);
   const files = [];
   const assets = [];
@@ -653,8 +668,8 @@ async function runLiveSecrets({ origin, page, allowPrivate, update }) {
   const seenUrls = new Set();
   const seenStyles = new Set();
 
-  $('script').each((_, element) => {
-    const src = $(element).attr('src');
+  for (const element of select(doc, 'script')) {
+    const src = attr(element, 'src');
     if (src) {
       try {
         const resolved = new URL(src, base);
@@ -665,12 +680,12 @@ async function runLiveSecrets({ origin, page, allowPrivate, update }) {
       } catch {
         // ignore malformed src
       }
-      return;
+      continue;
     }
-    const type = ($(element).attr('type') ?? '').trim().toLowerCase();
-    if (type && !['text/javascript', 'application/javascript', 'module', 'text/ecmascript', 'application/ecmascript'].includes(type)) return;
-    const code = $(element).html() ?? '';
-    if (code.trim().length < 16) return;
+    const type = (attr(element, 'type') ?? '').trim().toLowerCase();
+    if (type && !['text/javascript', 'application/javascript', 'module', 'text/ecmascript', 'application/ecmascript'].includes(type)) continue;
+    const code = innerHtml(element) ?? '';
+    if (code.trim().length < 16) continue;
     inlineCount += 1;
     files.push({
       path: `${page.finalUrl}#inline-script-${inlineCount}`,
@@ -680,13 +695,13 @@ async function runLiveSecrets({ origin, page, allowPrivate, update }) {
       inline: true,
       isTest: false,
     });
-  });
+  }
 
-  $('link[href]').each((_, element) => {
-    const rel = ($(element).attr('rel') ?? '').toLowerCase();
-    if (!/(?:^|\s)stylesheet(?:\s|$)/.test(rel)) return;
+  for (const element of select(doc, 'link[href]')) {
+    const rel = (attr(element, 'rel') ?? '').toLowerCase();
+    if (!/(?:^|\s)stylesheet(?:\s|$)/.test(rel)) continue;
     try {
-      const resolved = new URL($(element).attr('href'), base);
+      const resolved = new URL(attr(element, 'href'), base);
       if ((resolved.protocol === 'http:' || resolved.protocol === 'https:') && resolved.origin === base.origin && !seenStyles.has(resolved.href)) {
         seenStyles.add(resolved.href);
         styleUrls.push(resolved.href);
@@ -694,7 +709,7 @@ async function runLiveSecrets({ origin, page, allowPrivate, update }) {
     } catch {
       // ignore malformed href
     }
-  });
+  }
 
   const externalTargets = scriptUrls.slice(0, 14);
   const styleTargets = styleUrls.slice(0, 8);
@@ -878,25 +893,24 @@ async function runLiveForms(pages, allowPrivate, update = () => {}) {
   let pagesWithScripts = 0;
 
   for (const page of pages) {
-    const $ = cheerio.load(page.html);
-    if ($('script').length > 0) pagesWithScripts += 1;
+    const doc = parseDocument(String(page.html ?? ''));
+    if (select(doc, 'script').length > 0) pagesWithScripts += 1;
     const base = new URL(page.finalUrl);
-    const formEls = $('form').toArray().slice(0, 12);
+    const formEls = select(doc, 'form').slice(0, 12);
     for (const el of formEls) {
       if (formsFound >= 14) break;
       formsFound += 1;
-      const form = $(el);
-      const actionAttr = form.attr('action');
+      const actionAttr = attr(el, 'action');
       const hasAction = actionAttr !== undefined;
-      const method = (form.attr('method') || 'get').toUpperCase();
-      const hasHandler = Boolean(form.attr('onsubmit') || form.attr('@submit') || form.attr('v-on:submit') || form.attr('x-on:submit') || form.attr('on:submit'));
-      const fields = form.find('input, textarea, select').toArray().map((input) => ({
-        type: (($(input).attr('type') || 'text') + '').toLowerCase(),
-        name: $(input).attr('name') || '',
-        tag: input.tagName?.toLowerCase() ?? '',
+      const method = (attr(el, 'method') || 'get').toUpperCase();
+      const hasHandler = Boolean(attr(el, 'onsubmit') || attr(el, '@submit') || attr(el, 'v-on:submit') || attr(el, 'x-on:submit') || attr(el, 'on:submit'));
+      const fields = select(el, 'input, textarea, select').map((input) => ({
+        type: ((attr(input, 'type') || 'text') + '').toLowerCase(),
+        name: attr(input, 'name') || '',
+        tag: input.name?.toLowerCase() ?? '',
       }));
       const visibleFields = fields.filter((field) => !['hidden', 'submit', 'button', 'reset', 'image'].includes(field.type));
-      const submitControls = form.find('button, input[type="submit"], input[type="image"]').length;
+      const submitControls = select(el, 'button, input[type="submit"], input[type="image"]').length;
       const sensitive = fields.some((field) => field.tag === 'textarea' || isSensitiveInput(field.type, field.name));
       const actionAttrExistsEmpty = hasAction && actionAttr.trim() === '';
       const hasEmptyPage = (page.html.match(/<script\b/gi) ?? []).length === 0;
@@ -916,7 +930,7 @@ async function runLiveForms(pages, allowPrivate, update = () => {}) {
               fix: 'Give the form a real `action` and `method="post"` that reaches a working endpoint, or wire it to JavaScript with `fetch` — then check `response.ok` before showing success.',
               fixCode: `<form action="/api/contact" method="post">\n  <input name="email" type="email" required />\n  <button type="submit">Send</button>\n</form>`,
               fixLanguage: 'html',
-              evidence: { file: page.finalUrl, snippet: `${form.html().split('\n')[0].slice(0, 160)}…` },
+              evidence: { file: page.finalUrl, snippet: `${innerHtml(el).split('\n')[0].slice(0, 160)}…` },
               confidence: 'high',
             }),
           );
@@ -1091,30 +1105,31 @@ export async function scanLiveSite(inputUrl, options = {}) {
   for (const hop of home.redirectChain ?? []) {
     update('prepare', `↪ ${hop.status} redirect ${eventPath(hop.from, origin)} → ${eventPath(hop.to, origin)}`, 10);
   }
-  const $home = cheerio.load(home.body);
-  const pageTitle = ($home('title').first().text() || '').trim().slice(0, 160);
-  const metaDescription = ($home('meta[name="description"]').attr('content') || '').trim().slice(0, 240);
-  const generator = ($home('meta[name="generator"]').attr('content') || '').trim().slice(0, 80);
+  const homeDoc = parseDocument(String(home.body ?? ''));
+  const titleEl = selectOne('title', homeDoc);
+  const pageTitle = ((titleEl ? textContent(titleEl) : '') || '').trim().slice(0, 160);
+  const metaDescription = ((attr(selectOne('meta[name="description"]', homeDoc), 'content') ?? '') || '').trim().slice(0, 240);
+  const generator = ((attr(selectOne('meta[name="generator"]', homeDoc), 'content') ?? '') || '').trim().slice(0, 80);
   update('prepare', 'Homepage loaded. Finding login and signup pages…', 12);
 
   // Fetch up to two same-origin login/signup pages so cookie flags and forms are not missed.
   const pages = [{ url: finalUrl, finalUrl, html: home.body, setCookies: home.setCookies }];
   const authLinks = [];
   const seenLinks = new Set();
-  $home('a[href]').each((_, element) => {
-    if (authLinks.length >= 2) return;
+  for (const element of select(homeDoc, 'a[href]')) {
+    if (authLinks.length >= 2) continue;
     try {
-      const resolved = new URL($home(element).attr('href'), finalUrl);
-      if (resolved.origin !== origin) return;
-      if (!/(?:log[-_]?in|sign[-_]?in|sign[-_]?up|register|create[-_]?account|get[-_]?started|join)/i.test(resolved.pathname)) return;
+      const resolved = new URL(attr(element, 'href'), finalUrl);
+      if (resolved.origin !== origin) continue;
+      if (!/(?:log[-_]?in|sign[-_]?in|sign[-_]?up|register|create[-_]?account|get[-_]?started|join)/i.test(resolved.pathname)) continue;
       const clean = `${resolved.origin}${resolved.pathname}`;
-      if (clean === finalUrl || seenLinks.has(clean)) return;
+      if (clean === finalUrl || seenLinks.has(clean)) continue;
       seenLinks.add(clean);
       authLinks.push(clean);
     } catch {
       // ignore malformed links
     }
-  });
+  }
   for (const link of authLinks) {
     const shown = eventPath(link, origin);
     try {

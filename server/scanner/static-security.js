@@ -1,5 +1,18 @@
 import { maskSqlComments, splitSqlStatements } from './database.js';
-import { findingBase, findMatching, hashValue, lineInfo, maskSecret, normalizePath, plural, stripJsComments } from './utils.js';
+import {
+  JS_CODE,
+  JS_STRING,
+  classifyJs,
+  findingBase,
+  findMatching,
+  hashValue,
+  jsCodeOnly,
+  lineInfo,
+  maskSecret,
+  normalizePath,
+  plural,
+  stripJsComments,
+} from './utils.js';
 
 function shortHash(value) {
   return hashValue(value).slice(0, 12);
@@ -25,10 +38,11 @@ function shortExcerpt(line) {
 
 const REQUEST_INPUT_HINT = /(?<![.\w])(?:req|request|body|params|query|searchParams|args|form|input|cookies?|headers?)\b/i;
 
-function scanSqlInterpolation(file, text, findings, stats) {
+function scanSqlInterpolation(file, text, findings, stats, isCode = () => true) {
   const candidates = [];
   const seen = new Set();
   const add = (index, kind) => {
+    if (!isCode(index)) return;
     const loc = lineInfo(text, index);
     const key = `${loc.line}:${kind}`;
     if (seen.has(key)) return;
@@ -107,7 +121,7 @@ function scanSqlInterpolation(file, text, findings, stats) {
 // eval / dynamic code execution
 // ---------------------------------------------------------------------------
 
-function scanDynamicExecution(file, text, findings, stats) {
+function scanDynamicExecution(file, text, findings, stats, isCode = () => true) {
   const patterns = [
     {
       name: 'eval',
@@ -140,6 +154,7 @@ function scanDynamicExecution(file, text, findings, stats) {
     pattern.re.lastIndex = 0;
     let match;
     while ((match = pattern.re.exec(text)) !== null && count < 2) {
+      if (!isCode(match.index)) continue;
       const loc = lineInfo(text, match.index);
       const around = file.text.slice(Math.max(0, match.index - 200), match.index + 260);
       const userControlled = REQUEST_INPUT_HINT.test(around);
@@ -187,11 +202,12 @@ function scanDynamicExecution(file, text, findings, stats) {
 // SSRF: server-side fetch of a URL supplied by the visitor
 // ---------------------------------------------------------------------------
 
-function scanSsrf(file, text, findings, stats) {
+function scanSsrf(file, text, findings, stats, isCode = () => true) {
   const sinks = [];
   const directRe = /\b(?:fetch|axios(?:\.(?:get|post|put|request))?|got(?:\.(?:get|post))?|ky(?:\.(?:get|post))?|undici\.request|http\.get|https\.get|request)\s*\(\s*(?:req|request)\.(?:query|body|params)(?:\.\w+|\[\s*["'][^"']+["']\s*\])?/g;
   let match;
   while ((match = directRe.exec(text)) !== null) {
+    if (!isCode(match.index)) continue;
     const loc = lineInfo(text, match.index);
     sinks.push({ index: match.index, loc, direct: true, note: 'request value passed directly as the URL' });
   }
@@ -211,6 +227,7 @@ function scanSsrf(file, text, findings, stats) {
   // Python request input.
   const pyDirect = /\b(?:requests\.(?:get|post|put|head|request)|urllib\.request\.urlopen|urlopen|httpx\.(?:get|post)|aiohttp)\s*\(\s*request\.(?:args|form|json|values|get_json\(\))(?:\.get\([^)]*\)|\[[^\]]+\]|\.\w+)?/g;
   while ((match = pyDirect.exec(text)) !== null) {
+    if (!isCode(match.index)) continue;
     const loc = lineInfo(text, match.index);
     sinks.push({ index: match.index, loc, direct: true, note: 'request value passed directly as the URL' });
   }
@@ -227,6 +244,7 @@ function scanSsrf(file, text, findings, stats) {
       const re = new RegExp(`\\b${escapedSink}\\s*\\(\\s*${escaped}(?![\\w$])`, 'g');
       let hit;
       while ((hit = re.exec(text)) !== null) {
+        if (!isCode(hit.index)) continue;
         // Only consider uses after the assignment (or anywhere for handler-scoped variables).
         const loc = lineInfo(text, hit.index);
         sinks.push({ index: hit.index, loc, direct: false, note: `\`${varName}\` came from the request` });
@@ -273,14 +291,25 @@ function scanSsrf(file, text, findings, stats) {
 
 const PASSWORD_WORD = /\b(?:password|passwd|pwd|passphrase|user_?pass)\b/i;
 
-function scanPasswordHashing(file, text, findings, stats) {
-  const lines = text.split(/\r?\n/);
+function scanPasswordHashing(file, text, findings, stats, kinds = null) {
+  const lines = [];
   const startOffset = [];
-  let offset = 0;
-  for (const line of lines) {
-    startOffset.push(offset);
-    offset += line.length + 1;
+  let lineStart = 0;
+  for (let i = 0; i <= text.length; i += 1) {
+    if (i !== text.length && text[i] !== '\n') continue;
+    let lineEnd = i;
+    if (lineEnd > lineStart && text[lineEnd - 1] === '\r') lineEnd -= 1;
+    startOffset.push(lineStart);
+    lines.push(text.slice(lineStart, lineEnd));
+    lineStart = i + 1;
   }
+  const codeText = kinds ? jsCodeOnly(text, kinds) : null;
+  const codeLines = codeText ? codeText.split(/\r?\n/) : null;
+  const isCodeMatch = (index, match) => {
+    if (!kinds || !match) return true;
+    const offset = (startOffset[index] ?? 0) + match.index;
+    return kinds[offset] === JS_CODE;
+  };
   const report = (lineIndex, severity, algorithm, detail, fixCode, fixLanguage = 'ts') => {
     const lineNo = lineIndex + 1;
     if (findings.some((finding) => finding.id === `code-weak-hash-${shortHash(`${file.path}:${algorithm}`)}`)) return;
@@ -311,16 +340,18 @@ function scanPasswordHashing(file, text, findings, stats) {
 
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
-    const windowText = [lines[index - 1] ?? '', line, lines[index + 1] ?? ''].join('\n');
+    const contextLines = codeLines ?? lines;
+    const windowText = [contextLines[index - 1] ?? '', contextLines[index] ?? '', contextLines[index + 1] ?? ''].join('\n');
     if (!PASSWORD_WORD.test(windowText)) continue;
-    if (/\bhashlib\.(?:md5|sha1|sha256)\s*\(|\b(?:md5|sha1|sha256)\s*\(\s*\$?(?:password|passwd|pwd)/i.test(line)) {
+    const hashMatch = line.match(/\bhashlib\.(?:md5|sha1|sha256)\s*\(|\b(?:md5|sha1|sha256)\s*\(\s*\$?(?:password|passwd|pwd)/i);
+    if (hashMatch && isCodeMatch(index, hashMatch)) {
       const algo = line.match(/hashlib\.(\w+)|\b(md5|sha1|sha256)\s*\(/i)?.[1] ?? line.match(/\b(md5|sha1|sha256)\s*\(/i)?.[1] ?? 'a fast hash';
       const lc = algo.toLowerCase();
       if (lc === 'md5' || lc === 'sha1') report(index, 'high', lc.toUpperCase(), ' — an unsalted fast hash designed for checksums, not passwords', `from argon2 import PasswordHasher\n\nph = PasswordHasher()\nhashed = ph.hash(password)`, 'python');
       else if (lc === 'sha256') report(index, 'medium', 'unsalted SHA-256', ' — a fast hash that is easy to brute-force', `import bcrypt\n\nhashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt(rounds=12))`, 'python');
     }
     const createHash = line.match(/createHash\s*\(\s*["'](md5|sha1|sha256|sha512)["']\s*\)/i);
-    if (createHash) {
+    if (createHash && isCodeMatch(index, createHash)) {
       const algo = createHash[1].toLowerCase();
       if (algo === 'md5' || algo === 'sha1') {
         report(index, 'high', algo.toUpperCase(), ' — an unsalted fast hash designed for checksums, not passwords', `import bcrypt from "bcryptjs";\n\nconst hash = await bcrypt.hash(password, 12);\n// verify: await bcrypt.compare(password, user.passwordHash)`);
@@ -329,12 +360,12 @@ function scanPasswordHashing(file, text, findings, stats) {
       }
     }
     const md5Call = line.match(/["'`](?:md5|sha1)["']\s*\)|(?:\bmd5|\bsha1)\s*\(\s*\$?(?:password|passwd|pwd)/i);
-    if (md5Call && !createHash && !/hashlib\./i.test(line)) {
+    if (md5Call && isCodeMatch(index, md5Call) && !createHash && !/hashlib\./i.test(line)) {
       const algo = /sha1/i.test(md5Call[0]) ? 'SHA-1' : 'MD5';
       report(index, 'high', algo, ' — an unsalted fast hash designed for checksums, not passwords', `// Use a password-specific library (bcrypt or argon2) instead of ${algo}.`);
     }
     const bcryptHash = line.match(/bcrypt\.(?:hash|hashSync|genSalt|genSaltSync)\s*\(\s*(?:[^,()]+,\s*)?(\d+)\s*[,)]/);
-    if (bcryptHash) {
+    if (bcryptHash && isCodeMatch(index, bcryptHash)) {
       const rounds = Number(bcryptHash[1]);
       if (Number.isFinite(rounds) && rounds > 0 && rounds < 10) {
         report(index, 'medium', `bcrypt with cost ${rounds}`, ' — the work factor is low enough to crack quickly', `const hash = await bcrypt.hash(password, 12);`, 'ts');
@@ -473,12 +504,15 @@ const UPLOAD_LIBRARY = /\b(?:multer|busboy|formidable|IncomingForm|FileIntercept
 const UPLOAD_FORM_FILE = /\.formData\s*\(\s*\)[\s\S]{0,400}?\.get\s*\(\s*['"](?:file|files|image|images|avatar|upload|attachment|document|media|photo|pdf|resume)['"]\s*\)/i;
 const UPLOAD_SIZE_CHECK = /\b(?:MAX_(?:FILE_)?SIZE|max(?:File)?Size|maxBytes|sizeLimit|bodySizeLimit|limits\s*:\s*\{|content-length)\b|\.size\s*[<>]=?\s*\w|file\.size|fileSize/i;
 const UPLOAD_TYPE_CHECK = /\b(?:ALLOWED_(?:MIME|MIME_TYPES?|TYPES?|EXTENSIONS?|FILE_TYPES?)|allowed(?:Mime|MimeTypes?|Types?|Extensions?|FileTypes?)|mimeType|mimetype|fileType|extname)\b|\.type\s*(?:===?|!==?|\.includes)|['"](?:image\/(?:png|jpe?g|gif|webp|avif|svg\+xml)|application\/pdf|text\/plain)['"]|\.(?:png|jpe?g|gif|webp|pdf)['"]|\.endsWith\s*\(\s*['"]\./i;
-const UPLOAD_MAGIC_CHECK = /\b(?:magic(?:Bytes|Number)?|fileTypeFrom|detectFileType|fileSignature|firstBytes|readFirstBytes|0x89|0xffd8|ffd8ff|89504e47)\b|%PDF|0x25\s*,\s*0x50\s*,\s*0x44\s*,\s*0x46/i;
+const UPLOAD_MAGIC_CHECK = /\b(?:magic(?:Bytes|Number)?|fileTypeFrom|detectFileType|fileSignature|firstBytes|readFirstBytes|looksLikeZip|0x89|0xffd8|ffd8ff|89504e47|504b0304)\b|%PDF|PK\\x03\\x04|0x25\s*,\s*0x50\s*,\s*0x44\s*,\s*0x46|0x50\s*,\s*0x4b\s*,\s*0x03\s*,\s*0x04/i;
 
-function scanUploadValidation(file, text, findings, stats) {
+function scanUploadValidation(file, text, findings, stats, isCodeAt = () => true, codeText = text) {
   const path = normalizePath(file.path);
   if (!/\.(?:[cm]?[jt]sx?|py|rb|php)$/i.test(path)) return;
-  const isUpload = UPLOAD_LIBRARY.test(text) || /\b(?:req|request)\.files\b/.test(text) || UPLOAD_FORM_FILE.test(text);
+  const libraryHit = UPLOAD_LIBRARY.test(codeText);
+  const reqFilesHit = /\b(?:req|request)\.files\b/.test(codeText);
+  const formDataHit = /\.formData\s*\(\s*\)/.test(codeText) && UPLOAD_FORM_FILE.test(text);
+  const isUpload = libraryHit || reqFilesHit || formDataHit;
   if (!isUpload) return;
 
   stats.uploadHandlers += 1;
@@ -551,8 +585,16 @@ function scanUploadValidation(file, text, findings, stats) {
     }
   }
 
-  const writesPublic = /(?:path\.(?:join|resolve)\s*\([^)]*['"](?:public|static)['"][^)]*\)|['"][./\\]*(?:public|static)[/\\](?:uploads?|files?|images?|media|assets)[/\\]?['"])/i.test(text);
-  const hasWrite = /\b(?:writeFile|writeFileSync|createWriteStream|copyFile|renameSync|rename\(|diskStorage|destination)\b|\.mv\s*\(|\.save\s*\(/.test(text);
+  const publicPathRe = /(?:path\.(?:join|resolve)\s*\([^)]*['"](?:public|static)['"][^)]*\)|['"][./\\]*(?:public|static)[/\\](?:uploads?|files?|images?|media|assets)[/\\]?['"])/gi;
+  let writesPublic = false;
+  let publicMatch;
+  while ((publicMatch = publicPathRe.exec(text)) !== null) {
+    if (isCodeAt(publicMatch.index)) {
+      writesPublic = true;
+      break;
+    }
+  }
+  const hasWrite = /\b(?:writeFile|writeFileSync|createWriteStream|copyFile|renameSync|rename\(|diskStorage|destination)\b|\.mv\s*\(|\.save\s*\(/.test(codeText);
   if (writesPublic && hasWrite) {
     const id = `code-upload-public-${shortHash(path)}`;
     if (!findings.some((finding) => finding.id === id)) {
@@ -634,7 +676,7 @@ function addXssFinding(file, index, kind, detail, findings, stats) {
   );
 }
 
-function scanXssSinks(file, text, findings, stats) {
+function scanXssSinks(file, text, findings, stats, isCodeAt = () => true) {
   const path = normalizePath(file.path);
   if (!/\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/i.test(path) && file.kind !== 'html') return;
 
@@ -644,7 +686,7 @@ function scanXssSinks(file, text, findings, stats) {
     const windowText = file.text.slice(start, end);
     if (/application\/ld\+json/i.test(windowText)) return;
     if (XSS_SANITIZER.test(windowText) || XSS_SANITIZER.test(rhs ?? '')) return;
-    if (extra.requireMarkdown && !/ReactMarkdown|Markdown|remark|rehype|marked|mdx/i.test(file.text)) return;
+    if (extra.requireMarkdown && !/\bReactMarkdown\b|\bMarkdown\b|\bremark\b|\bmarked\b|\bmdx\b|\brehypePlugins\b|rehype-(?!raw)[a-z]|\.use\(\s*rehypeRaw\b/i.test(file.text)) return;
     const value = String(rhs ?? '');
     if (!value.trim()) return;
     // Skip constant strings with no dynamic parts.
@@ -659,6 +701,7 @@ function scanXssSinks(file, text, findings, stats) {
   // "data" or "content" is not mistaken for dynamic input.
   const dsiRe = /\bdangerouslySetInnerHTML\b/g;
   while ((match = dsiRe.exec(text)) !== null) {
+    if (!isCodeAt(match.index)) continue;
     const jsxWindow = text.slice(match.index, match.index + 300);
     const htmlExpr = jsxWindow.match(/__html\s*:\s*([\s\S]{0,200}?)\s*\}\s*\}/);
     if (!htmlExpr) continue;
@@ -668,25 +711,33 @@ function scanXssSinks(file, text, findings, stats) {
   // element.innerHTML = ... / +=
   const innerRe = /\.(?:inner|outer)HTML\s*\+?=\s*([^;\n]{0,180})/g;
   while ((match = innerRe.exec(text)) !== null) {
+    if (!isCodeAt(match.index)) continue;
     const kind = /\.outerHTML/.test(match[0]) ? 'outerHTML' : 'innerHTML';
     noteSink(match.index, kind, match[1]);
   }
 
   const adjacentRe = /\binsertAdjacentHTML\s*\(\s*[^,]+,\s*([\s\S]{0,200}?)\)/g;
   while ((match = adjacentRe.exec(text)) !== null) {
+    if (!isCodeAt(match.index)) continue;
     noteSink(match.index, 'insertAdjacentHTML', match[1]);
   }
 
   const writeRe = /\bdocument\.write(?:ln)?\s*\(\s*([\s\S]{0,200}?)\)/g;
   while ((match = writeRe.exec(text)) !== null) {
+    if (!isCodeAt(match.index)) continue;
     noteSink(match.index, 'documentWrite', match[1]);
   }
 
   // rehypeRaw enables raw HTML in markdown pipelines.
   const rehypeRe = /\brehypeRaw\b/g;
   while ((match = rehypeRe.exec(text)) !== null) {
+    if (!isCodeAt(match.index)) continue;
     const line = lineInfo(text, match.index).text;
     if (/^\s*(?:import|export)\b/.test(line) || /from\s+['"]rehype-raw['"]/.test(line)) continue;
+    if (/^\s*rehypeRaw\s*:/.test(text.slice(match.index)) || /:\s*['"`]rehypeRaw['"`]/.test(text.slice(Math.max(0, match.index - 80), match.index + 20))) continue;
+    // The plugin must be used in an expression/pipeline, not merely mentioned in JSX prose.
+    const near = text.slice(Math.max(0, match.index - 60), Math.min(text.length, match.index + 80));
+    if (!/[={\[(,]\s*rehypeRaw\b|\brehypeRaw\s*[\]}),;]/.test(near)) continue;
     noteSink(match.index, 'rehypeRaw', text.slice(Math.max(0, match.index - 300), match.index + 500), {
       requireMarkdown: true,
       detail: 'markdown rendered with rehypeRaw',
@@ -891,14 +942,27 @@ export function scanStaticSecurity(files) {
       scanUnboundedDml(file, String(file.text ?? ''), findings, stats);
       continue;
     }
+    const rawText = String(file.text ?? '');
+    const isJsLike = /\.(?:[cm]?[jt]sx?|vue|svelte)$/i.test(path);
+    const kinds = isJsLike ? classifyJs(rawText) : null;
     const text = maskedSource(file);
-    scanSqlInterpolation(file, text, findings, stats);
-    scanDynamicExecution(file, text, findings, stats);
-    scanSsrf(file, text, findings, stats);
-    scanPasswordHashing(file, text, findings, stats);
+    const codeOnly = kinds ? jsCodeOnly(text, kinds) : text;
+    const isCodeAt = (index) => {
+      if (!kinds) return true;
+      if (index <= 0) return kinds[0] === JS_CODE;
+      // A literal string/path inside executable code is a valid match; a match
+      // nested inside an outer string or template is example text, not code.
+      if (kinds[index] === JS_CODE) return true;
+      if (kinds[index] === JS_STRING && kinds[index - 1] === JS_CODE) return true;
+      return false;
+    };
+    scanSqlInterpolation(file, text, findings, stats, isCodeAt);
+    scanDynamicExecution(file, text, findings, stats, isCodeAt);
+    scanSsrf(file, text, findings, stats, isCodeAt);
+    scanPasswordHashing(file, text, findings, stats, kinds);
     scanUnboundedDml(file, text, findings, stats);
-    scanUploadValidation(file, text, findings, stats);
-    scanXssSinks(file, text, findings, stats);
+    scanUploadValidation(file, text, findings, stats, isCodeAt, codeOnly);
+    scanXssSinks(file, text, findings, stats, isCodeAt);
     scanBuildConfig(file, text, findings, stats);
     scanOpenRedirects(file, text, findings, stats);
   }

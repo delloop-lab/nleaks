@@ -1,8 +1,12 @@
 import {
+  JS_CODE,
+  classifyJs,
   clampText,
   findingBase,
   findMatching,
   hashValue,
+  jsCodeOnly,
+  jsCommentMask,
   lineInfo,
   normalizePath,
   snippetAround,
@@ -321,9 +325,11 @@ function inspectFetchCalls(file) {
 function inspectUncheckedErrors(file) {
   const findings = [];
   const text = file.text;
+  const kinds = /\.(?:[cm]?[jt]sx?)$/i.test(file.path) ? classifyJs(text) : null;
   const regex = /(?:const|let|var)\s*\{\s*([^{}\n]*\berror\b[^{}\n]*)\}\s*=\s*await\s+/g;
   let match;
   while ((match = regex.exec(text)) !== null) {
+    if (kinds && kinds[match.index] !== JS_CODE) continue;
     const destructure = match[1];
     const stmtStart = match.index;
     const stmtEnd = extractStatementEnd(text, stmtStart);
@@ -376,14 +382,39 @@ function inspectEmptyCatch(file) {
   const relevant = /(?:fetch\s*\(|onSubmit|handleSubmit|submit|supabase|resend|webhook|\/api\/|NextResponse|NextRequest)/i.test(text);
   if (!relevant) return [];
   const findings = [];
+  const kinds = /\.(?:[cm]?[jt]sx?)$/i.test(file.path) ? classifyJs(text) : null;
+  const tryBlocks = [];
+  const tryRe = /\btry\s*\{/g;
+  let tryMatch;
+  while ((tryMatch = tryRe.exec(text)) !== null) {
+    if (kinds && kinds[tryMatch.index] !== JS_CODE) continue;
+    const open = tryMatch.index + tryMatch[0].length - 1;
+    const close = findMatching(text, open, '{', '}');
+    if (close !== -1) tryBlocks.push({ open, close });
+  }
   const regex = /catch\s*(?:\([^)]*\))?\s*\{\s*(?:(?:\/\/[^\n]*|\/\*[\s\S]*?\*\/)\s*)*\}/g;
   let match;
   while ((match = regex.exec(text)) !== null) {
     if (findings.length >= 2) break;
-    const loc = lineInfo(text, match.index);
-    const contextBefore = text.slice(Math.max(0, match.index - 900), match.index);
-    const isForm = /(?:fetch\s*\(|onSubmit|handleSubmit|submitForm|supabase|resend)/i.test(contextBefore);
+    if (kinds && kinds[match.index] !== JS_CODE) continue;
+    let tryBlock = null;
+    for (let i = tryBlocks.length - 1; i >= 0; i -= 1) {
+      const candidate = tryBlocks[i];
+      if (candidate.close >= match.index) continue;
+      const between = text.slice(candidate.close + 1, match.index).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '').trim();
+      if (!between) {
+        tryBlock = candidate;
+        break;
+      }
+    }
+    if (!tryBlock) continue;
+    const rawBody = text.slice(tryBlock.open + 1, tryBlock.close);
+    const body = kinds
+      ? jsCodeOnly(rawBody, kinds.slice(tryBlock.open + 1, tryBlock.close))
+      : jsCommentMask(rawBody);
+    const isForm = /(?:fetch\s*\(|axios|supabase|resend|\.emails\.send\s*\(|submitForm|submit\w*\s*\(|\/api\/|NextResponse|NextRequest|webhook)/i.test(body);
     if (!isForm) continue;
+    const loc = lineInfo(text, match.index);
     findings.push(
       findingBase({
         id: `forms-empty-catch-${shortHash(`${file.path}:${match.index}`)}`,
@@ -434,10 +465,12 @@ function findTagEnd(text, start) {
 function inspectForms(file) {
   const findings = [];
   const text = file.text;
+  const kinds = /\.(?:[cm]?[jt]sx?)$/i.test(file.path) ? classifyJs(text) : null;
   const regex = /<form\b/gi;
   let match;
   let formCount = 0;
   while ((match = regex.exec(text)) !== null) {
+    if (kinds && kinds[match.index] !== JS_CODE) continue;
     const tagEnd = findTagEnd(text, match.index);
     if (tagEnd === -1) continue;
     const loc = lineInfo(text, match.index);
@@ -586,53 +619,7 @@ function inspectPythonWebhooks(file) {
 
 /** Replace JS comments with spaces while keeping strings, template literals, and offsets intact. */
 function maskJsComments(source) {
-  const out = source.split('');
-  let state = 'code';
-  for (let i = 0; i < source.length; i += 1) {
-    const ch = source[i];
-    const next = source[i + 1];
-    if (state === 'code') {
-      if (ch === '/' && next === '/') {
-        state = 'line';
-        out[i] = ' ';
-        out[i + 1] = ' ';
-        i += 1;
-      } else if (ch === '/' && next === '*') {
-        state = 'block';
-        out[i] = ' ';
-        out[i + 1] = ' ';
-        i += 1;
-      } else if (ch === '"') {
-        state = 'dq';
-      } else if (ch === "'") {
-        state = 'sq';
-      } else if (ch === '`') {
-        state = 'tpl';
-      }
-    } else if (state === 'line') {
-      if (ch === '\n') state = 'code';
-      else out[i] = ' ';
-    } else if (state === 'block') {
-      if (ch === '*' && next === '/') {
-        out[i] = ' ';
-        out[i + 1] = ' ';
-        i += 1;
-        state = 'code';
-      } else if (ch !== '\n') {
-        out[i] = ' ';
-      }
-    } else if (state === 'dq') {
-      if (ch === '\\') i += 1;
-      else if (ch === '"') state = 'code';
-    } else if (state === 'sq') {
-      if (ch === '\\') i += 1;
-      else if (ch === "'") state = 'code';
-    } else if (state === 'tpl') {
-      if (ch === '\\') i += 1;
-      else if (ch === '`') state = 'code';
-    }
-  }
-  return out.join('');
+  return jsCommentMask(source);
 }
 
 function parseRouteSegment(part) {
@@ -836,11 +823,14 @@ function extractFormActionTargets(file) {
   if (!/\.(?:tsx|jsx|ts|js|mjs|cjs|vue|svelte|html?)$/i.test(path)) return [];
   const text = file.text ?? '';
   if (!/<form\b/i.test(text)) return [];
-  const source = /\.html?$/i.test(path) ? text : maskJsComments(text);
+  const isHtml = /\.html?$/i.test(path);
+  const source = isHtml ? text : maskJsComments(text);
+  const kinds = isHtml ? null : classifyJs(text);
   const results = [];
   const regex = /<form\b/gi;
   let match;
   while ((match = regex.exec(source)) !== null) {
+    if (kinds && kinds[match.index] !== JS_CODE) continue;
     const tagEnd = findTagEnd(source, match.index);
     if (tagEnd === -1) continue;
     const tag = source.slice(match.index, tagEnd + 1);
@@ -1013,6 +1003,9 @@ function inspectLocalhostLeftovers(files) {
       const line = info.text;
       if (/^\s*(?:\/\/|\/\*|\*|#)/.test(line)) continue;
       const before = text.slice(info.lineStart, match.index);
+      // A startup banner or debug log that prints a localhost address does not
+      // make production requests to it.
+      if (/\bconsole\.(?:log|info|warn|error|debug)\s*\([^)]*$/.test(before)) continue;
       const context = `${before} ${line}`;
       // Localhost is fine when the branch only runs in development.
       if (/(?:NODE_ENV\s*(?:===?|!==?)\s*['"](?:development|test)['"]|import\.meta\.env\.(?:DEV|MODE)|__DEV__|\bisDev\b|development only|dev only|for local development)/i.test(context)) continue;

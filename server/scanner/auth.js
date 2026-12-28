@@ -9,7 +9,7 @@ import {
   extractNextPagesApiHandler,
   extractPythonRoutes,
 } from './code-utils.js';
-import { findingBase, findMatching, hashValue, lineInfo, maskSecret, normalizePath, snippetAround, stripJsComments } from './utils.js';
+import { JS_CODE, classifyJs, findingBase, findMatching, hashValue, isEnvReferenceAt, lineInfo, maskSecret, normalizePath, snippetAround, stripJsComments } from './utils.js';
 
 function shortHash(value) {
   return hashValue(value).slice(0, 12);
@@ -422,16 +422,26 @@ function scanPythonRoutes(file, findings, stats, options = {}) {
 // Supabase auth configuration
 // ---------------------------------------------------------------------------
 
+const PUBLIC_PREFIX_PATTERN = /^(?:NEXT_PUBLIC_|VITE_|REACT_APP_|PUBLIC_|EXPO_PUBLIC_|NUXT_PUBLIC_)/;
+
 function scanServiceRoleExposure(files, findings) {
   for (const file of files) {
     if (file.isTest) continue;
     if (!/\.(?:[cm]?[jt]sx?|vue|svelte)$/i.test(file.path) && file.kind !== 'env') continue;
+    const isJs = /\.(?:[cm]?[jt]sx?|vue|svelte)$/i.test(file.path);
+    const kinds = isJs ? classifyJs(file.text) : null;
     const publicServiceRole = /\b(?:NEXT_PUBLIC_|VITE_|REACT_APP_|PUBLIC_|EXPO_PUBLIC_|NUXT_PUBLIC_)[A-Z0-9_]*SERVICE_ROLE[A-Z0-9_]*/g;
     let match;
     while ((match = publicServiceRole.exec(file.text)) !== null) {
       // An .env assignment with the actual secret is handled by the leaked-keys scan.
       const line = lineInfo(file.text, match.index);
-      if (file.kind === 'env' && /=\s*\S+/.test(line.text)) continue;
+      if (file.kind === 'env' && (/^\s*#/.test(line.text) || /=\s*\S+/.test(line.text))) continue;
+      if (isJs) {
+        // Only an actual env read in code counts, not prose or UI copy mentioning the name.
+        if (kinds[match.index] !== JS_CODE || !isEnvReferenceAt(file.text, match.index, kinds)) continue;
+      } else if (file.kind === 'env' && !/=\s*$/.test(line.text)) {
+        continue;
+      }
       const loc = lineInfo(file.text, match.index);
       findings.push(
         findingBase({
@@ -480,8 +490,6 @@ function scanServiceRoleExposure(files, findings) {
     }
   }
 }
-
-const PUBLIC_PREFIX_PATTERN = /^(?:NEXT_PUBLIC_|VITE_|REACT_APP_|PUBLIC_|EXPO_PUBLIC_|NUXT_PUBLIC_)/;
 
 function scanSupabaseRls(files, findings, stats) {
   if (!isSupabaseRepo(files)) return;
@@ -667,10 +675,13 @@ function scanSecretFallbacks(files, findings, stats) {
     const path = normalizePath(file.path);
     if (!/\.(?:[cm]?[jt]sx?|py|go|rb|php)$/i.test(path)) continue;
     const clean = maskCodeForFile(file.path, file.text);
+    const isJs = /\.(?:[cm]?[jt]sx?)$/i.test(path);
+    const kinds = isJs ? classifyJs(file.text) : null;
     const hits = [];
     let match;
     fallbackRe.lastIndex = 0;
     while ((match = fallbackRe.exec(clean)) !== null) {
+      if (kinds && kinds[match.index] !== JS_CODE) continue;
       const envName = match.slice(1, 6).find(Boolean);
       const literal = match[7];
       if (!envName || literal.includes('${')) continue;

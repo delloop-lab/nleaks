@@ -1,9 +1,11 @@
 import { splitSqlStatements } from './database.js';
 import {
+  classifyJs,
   clampText,
   findingBase,
   findMatching,
   hashValue,
+  jsCodeOnly,
   lineInfo,
   normalizePath,
   stripJsComments,
@@ -262,9 +264,12 @@ function scanTrustedBodyFields(files, findings, stats) {
   for (const file of files) {
     if (!file || file.isTest || !isServerCodeFile(file)) continue;
     stats.routeFilesChecked += 1;
+    const isJs = /\.[cm]?[jt]sx?$/i.test(normalizePath(file.path));
+    // Ignore example snippets inside strings/templates and prose comments; offsets stay aligned.
+    const text = isJs ? jsCodeOnly(file.text, classifyJs(file.text)) : file.text;
 
     const wholeObject = /(?:data|body|values|payload)\s*:\s*(?:req|request)\.body\b|\.(?:update|insert|upsert|create|createMany|updateMany)\s*\(\s*(?:req|request)\.body\b|\.\.\.(?:req|request)\.body\b|Object\.assign\s*\([^,)]+,\s*(?:req|request)\.body\b|\.(?:update|insert|create)\s*\([^)]*(?:request\.json\s*\(\)|request\.form|request\.get_json\s*\(\))/;
-    const wholeMatch = wholeObject.exec(file.text);
+    const wholeMatch = wholeObject.exec(text);
     if (wholeMatch) {
       stats.trustedFields += 1;
       const loc = lineInfo(file.text, wholeMatch.index);
@@ -294,7 +299,7 @@ function scanTrustedBodyFields(files, findings, stats) {
 
     const destructure = (/\b(?:const|let|var)\s*\{([^}]{1,400})\}\s*=\s*(?:await\s+)?(?:req|request)\.(?:body\b|json\s*\(\s*\)|json\b)/g);
     let match;
-    while ((match = destructure.exec(file.text)) !== null) {
+    while ((match = destructure.exec(text)) !== null) {
       const names = match[1]
         .split(',')
         .map((part) => part.trim().split(/[:=]/)[0].trim())
@@ -327,7 +332,7 @@ function scanTrustedBodyFields(files, findings, stats) {
       break;
     }
 
-    const direct = new RegExp(`(?:req|request)\\.body\\.(${SENSITIVE_NAME_PATTERN})\\b`, 'i').exec(file.text);
+    const direct = new RegExp(`(?:req|request)\\.body\\.(${SENSITIVE_NAME_PATTERN})\\b`, 'i').exec(text);
     if (direct && findings.every((finding) => finding.evidence?.file !== file.path)) {
       stats.trustedFields += 1;
       const loc = lineInfo(file.text, direct.index);
@@ -364,8 +369,22 @@ const SIGNATURE_PATTERN = /\b(?:constructEvent(?:Async)?|verifySignature|verifyW
 const IDEMPOTENCY_PATTERN = /\b(?:idempotenc\w*|processed_?events?|webhook_?events?|stripe_?events?|handled_?events?|seen_?events?|event_?ids?|stripe_?event_?id|alreadyProcessed|already_processed|dedup\w*|onConflict|skipDuplicates)\b|\.upsert\s*\(|ON\s+CONFLICT|INSERT\s+IGNORE|(?:findUnique|findFirst)\s*\([^)]*(?:event_?id|eventId|stripe_?event_?id|webhook_?event)|where\s*:\s*\{\s*(?:event_?id|eventId|stripe_?event_?id)\s*:/i;
 
 function isWebhookFile(filePath, text) {
-  return /(^|\/)(?:webhooks?|hooks)(\/|\.|-|$)|webhook[-_.]?(?:stripe|github|clerk|svix|paddle|lemonsqueezy|shopify|twilio)/i.test(normalizePath(filePath))
-    || (SIGNATURE_PATTERN.test(text) && /\b(?:POST|post)\b/.test(text));
+  const path = normalizePath(filePath);
+  if (/(^|\/)(?:webhooks?|hooks)(\/|\.|-|$)|webhook[-_.]?(?:stripe|github|clerk|svix|paddle|lemonsqueezy|shopify|twilio)/i.test(path)) {
+    return true;
+  }
+  if (!/\.(?:[cm]?[jt]sx?|py)$/i.test(path)) return false;
+  const isPython = /\.py$/i.test(path);
+  const code = isPython
+    ? text.replace(/#[^\n]*/g, (comment) => ' '.repeat(comment.length))
+    : jsCodeOnly(text, classifyJs(text));
+  if (!SIGNATURE_PATTERN.test(code)) return false;
+  // Require an actual POST handler or route, not just the word POST in prose or a snippet.
+  if (isPython) {
+    return /@(?:app|router|bp)\.(?:post|route)\b/.test(code) || /\bdef\s+\w+\s*\(/.test(code);
+  }
+  return /\bexport\s+(?:async\s+)?function\s+(?:POST|post)\b|\bexport\s+const\s+POST\b|\.(?:post|all)\s*\(/.test(code)
+    || /(?:^|\/)pages\/api\//i.test(path);
 }
 
 function scanWebhookIdempotency(files, findings, stats) {
