@@ -339,7 +339,6 @@ function withTimeout(promise, ms) {
       error.code = 'ETIMEOUT';
       reject(error);
     }, ms);
-    if (typeof timer.unref === 'function') timer.unref();
   });
   return Promise.race([Promise.resolve(promise), timeout]).finally(() => clearTimeout(timer));
 }
