@@ -524,12 +524,12 @@ export async function runAudit({ id, target, kind, source, zipBuffer, createdAt,
     findings: authFindings,
     checks: [
       `Read ${plural(authBase.stats.routesChecked, 'API route handler')} across ${plural(authBase.stats.filesChecked, 'source file')} for handlers that touch data or paid services without checking a session, token, or admin role.`,
-      `Checked ${plural(authBase.stats.idorChecked, 'authenticated handler')} for record lookups keyed by a request id without an owner/tenant filter (${plural(authBase.stats.idorFlagged, 'ownership gap')}); ${plural(authBase.stats.serverActionsChecked, 'Server Action')} (${plural(authBase.stats.serverActionsFlagged, 'flagged')}) and ${plural(authBase.stats.rscChecked, 'Server Component loader')} (${plural(authBase.stats.rscFlagged, 'flagged')}) for server-side auth checks.`,
-      `Checked ${plural(authBase.stats.cronRoutesChecked, 'cron/job route')} for CRON_SECRET or Bearer verification (${plural(authBase.stats.cronRoutesFlagged, 'unprotected')}).`,
+      `Checked ${plural(authBase.stats.idorChecked, 'authenticated handler')} for record lookups keyed by a request id without an owner/tenant filter (${plural(authBase.stats.idorFlagged, 'ownership gap')}); ${plural(authBase.stats.serverActionsChecked, 'Server Action')} (${authBase.stats.serverActionsFlagged} flagged) and ${plural(authBase.stats.rscChecked, 'Server Component loader')} (${authBase.stats.rscFlagged} flagged) for server-side auth checks.`,
+      `Checked ${plural(authBase.stats.cronRoutesChecked, 'cron/job route')} for CRON_SECRET or Bearer verification (${authBase.stats.cronRoutesFlagged} unprotected).`,
       authBase.stats.supabase
         ? `Checked ${plural(authBase.stats.rlsTablesChecked, 'public Supabase table')} in your SQL migrations for missing Row Level Security.`
         : 'Looked for client-side Supabase service-role exposure and leaked public env prefixes.',
-      `Read ${plural(access.stats.policiesChecked, 'RLS/storage policy')} for always-true conditions (USING (true) / WITH CHECK (true)) and ${plural(access.stats.routeFilesChecked, 'server route file')} for request-body fields like role, price, credits, or owner ids trusted over the session (${plural(access.stats.trustedFields, 'trusted field')}).`,
+      `Read ${plural(access.stats.policiesChecked, 'RLS/storage policy', 'RLS/storage policies')} for always-true conditions (USING (true) / WITH CHECK (true)) and ${plural(access.stats.routeFilesChecked, 'server route file')} for request-body fields like role, price, credits, or owner ids trusted over the session (${plural(access.stats.trustedFields, 'trusted field')}).`,
       authBase.stats.middlewareGuard
         ? `Saw an auth guard in \`${authBase.stats.middlewareGuard}\`; missing-auth findings for routes it covers were suppressed, but ownership/IDOR checks still ran.`
         : authBase.stats.expressGlobalGuard
@@ -663,9 +663,9 @@ export async function runAudit({ id, target, kind, source, zipBuffer, createdAt,
       forms.stats.webhooks > 0
         ? `Checked ${plural(forms.stats.webhooks, 'webhook handler')} for signature verification and raw-body handling.`
         : 'No webhook route handlers were found in this repo.',
-      `Checked ${plural(access.stats.signedWebhooksChecked, 'signature-verified webhook handler')} for duplicate-event / idempotency protection (${plural(access.stats.missingIdempotency, 'missing')}).`,
+      `Checked ${plural(access.stats.signedWebhooksChecked, 'signature-verified webhook handler')} for duplicate-event / idempotency protection (${plural(access.stats.missingIdempotency, 'missing guard')}).`,
       access.stats.webhookSchemasChecked > 0
-        ? `Cross-checked ${plural(access.stats.webhookSchemasChecked, 'schema file')} for a unique constraint or unique index on webhook event ids (${plural(access.stats.webhooksWithDedupeChecked, 'deduping handler')}, ${plural(access.stats.missingEventUnique, 'missing')}).`
+        ? `Cross-checked ${plural(access.stats.webhookSchemasChecked, 'schema file')} for a unique constraint or unique index on webhook event ids (${plural(access.stats.webhooksWithDedupeChecked, 'deduping handler')}, ${plural(access.stats.missingEventUnique, 'missing constraint')}).`
         : 'No Prisma/SQL/Drizzle schema files were found to cross-check webhook event-id unique constraints.',
       ...(formFindings.length === 0 ? ['No silent form or webhook failures spotted.'] : []),
     ],
