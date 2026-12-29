@@ -37,6 +37,7 @@
     "htmlparser2": "^12.0.0",
     "lucide-react": "^0.468.0",
     "multer": "^2.0.1",
+    "pdfkit": "^0.21.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.1.0",

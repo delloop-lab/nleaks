@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, Check, CheckCircle2, ChevronDown, CircleSlash, Database, Download, Eye, FileCode2, FileText, GitCompareArrows, Info,
+  ArrowRight, Check, CheckCircle2, ChevronDown, CircleSlash, Database, Download, Eye, FileCode2, FileDown, FileText, GitCompareArrows, Info,
   KeyRound, Link2, ListChecks, LockKeyhole, ShieldCheck, Webhook,
 } from 'lucide-react';
 import FindingCard from './FindingCard.jsx';
@@ -168,7 +168,15 @@ export default function ReportView({ report, id, demo = false }) {
               <h1 className="display">{verdict.headline}</h1>
               <p className="report-subline">{verdict.subline}</p>
               <div className="report-actions">
-                <a className="btn btn-ink" href={`/api/scans/${encodeURIComponent(id)}/export.md`} download>
+                <a
+                  className="btn btn-ink"
+                  href={`/api/scans/${encodeURIComponent(id)}/export.pdf`}
+                  download
+                  title="Plain-English handoff for a developer or AI coder, with every issue and fix"
+                >
+                  <FileDown size={16} aria-hidden="true" /> Download PDF handoff
+                </a>
+                <a className="btn btn-outline" href={`/api/scans/${encodeURIComponent(id)}/export.md`} download>
                   <Download size={16} aria-hidden="true" /> Download Markdown
                 </a>
                 <button type="button" className="btn btn-outline" onClick={handleCopyLink}>
@@ -297,6 +305,14 @@ export default function ReportView({ report, id, demo = false }) {
               <Link to="/#scan" className="btn btn-ink">
                 {isDemo ? 'Scan my site or repo' : 'Run a new scan'} <ArrowRight size={16} aria-hidden="true" />
               </Link>
+              <a
+                className="btn btn-outline"
+                href={`/api/scans/${encodeURIComponent(id)}/export.pdf`}
+                download
+                title="Plain-English handoff for a developer or AI coder, with every issue and fix"
+              >
+                <FileDown size={16} aria-hidden="true" /> Download PDF handoff
+              </a>
               <a className="btn btn-outline" href={`/api/scans/${encodeURIComponent(id)}/export.md`} download>
                 <Download size={16} aria-hidden="true" /> Download Markdown
               </a>

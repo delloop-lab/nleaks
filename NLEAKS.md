@@ -37,7 +37,7 @@ Accepted inputs are classified automatically: a GitHub URL becomes a repo scan; 
 - **Bounded fetching.** Timeouts, byte caps per response, redirect caps, and total script/style budgets apply.
 - **Nothing is executed.** Repository files are read in memory as text or artifacts; no code, install scripts, or archives inside the repo are run.
 - **Secrets stay masked.** Raw secret values are never written to reports or stored in the database. Evidence shows a short prefix/suffix (for example `sk_liv••••••••••cdef`), a key name, or a masked value. Live findings never include actual API response values.
-- **Private by link.** A scan has a 96-bit random ID and is readable only at `/api/scans/:id`, `/export.md`, or the redacted `/summary`. `/summary` exposes only the verdict, severity counts, and coverage (`X/6`) — never the target, repo name, paths, findings, or report ID.
+- **Private by link.** A scan has a 96-bit random ID and is readable only at `/api/scans/:id`, `/export.md`, `/export.pdf`, or the redacted `/summary`. `/summary` exposes only the verdict, severity counts, and coverage (`X/6`) - never the target, repo name, paths, findings, or report ID.
 
 ---
 
@@ -234,13 +234,13 @@ Every finding (new or legacy) contains:
 | `fingerprint` | 16-hex hash of `category + title + evidence file path` (line numbers ignored) used to compare scans. |
 | `comparison` | Optional `"new"` or `"existing"`, present only when a previous completed scan exists. |
 
-`normalizeFinding` fills missing extended fields for hand-written or legacy findings, migrates legacy `keys-` supply-chain IDs to `dep-`, and appends the editing guardrail to `fixPrompt` exactly once. `normalizeReport` upgrades stored reports on read (`version: 2`) and is used by `GET /api/scans/:id`, `/export.md`, and `/summary`: it migrates legacy four-category layouts into the six canonical categories, moves old raw-SQL findings out of `database` into `code` and old live header/API-docs/GraphQL/debug/backup/health findings out of `auth`/`keys` into `exposure`, marks categories that did not exist in the old scan as **skipped**, recomputes verdict/coverage honestly, and preserves any unknown extra categories.
+`normalizeFinding` fills missing extended fields for hand-written or legacy findings, migrates legacy `keys-` supply-chain IDs to `dep-`, and appends the editing guardrail to `fixPrompt` exactly once. `normalizeReport` upgrades stored reports on read (`version: 2`) and is used by `GET /api/scans/:id`, `/export.md`, `/export.pdf`, and `/summary`: it migrates legacy four-category layouts into the six canonical categories, moves old raw-SQL findings out of `database` into `code` and old live header/API-docs/GraphQL/debug/backup/health findings out of `auth`/`keys` into `exposure`, marks categories that did not exist in the old scan as **skipped**, recomputes verdict/coverage honestly, and preserves any unknown extra categories.
 
 ---
 
 ## Verdicts and severity
 
-Any `critical` or `high` finding puts the report at **HOLD** (`not-ready`). If only `medium`/`low` findings exist, the report is **ALMOST** (`almost`). With no findings and all six categories fully checked, it is **SHIP IT** (`ready`); if any category was skipped or only partly checked, it is **CLEAR SO FAR** (`partial`, with `verdict.coverage` showing `ran`/`total`). Skipped and partially checked categories are called out in the UI, Markdown export, and redacted summary coverage.
+Any `critical` or `high` finding puts the report at **HOLD** (`not-ready`). If only `medium`/`low` findings exist, the report is **ALMOST** (`almost`). With no findings and all six categories fully checked, it is **SHIP IT** (`ready`); if any category was skipped or only partly checked, it is **CLEAR SO FAR** (`partial`, with `verdict.coverage` showing `ran`/`total`). Skipped and partially checked categories are called out in the UI, PDF handoff, Markdown export, and redacted summary coverage.
 
 Category status is `skipped` when the category could not run, `fail` when it contains a critical/high finding, `warn` when it has only medium/low findings, and `pass` otherwise.
 
@@ -304,7 +304,7 @@ Severities:
 }
 ```
 
-The report is available as JSON at `GET /api/scans/:id`, as Markdown at `GET /api/scans/:id/export.md`, or as a redacted shareable summary at `GET /api/scans/:id/summary` (verdict, severity counts, and coverage only — no target, paths, findings, or report ID). Markdown includes coverage, skipped/partial categories, the comparison summary and archive-rename warning, severity notes, blast radius, 3-step playbooks, Fix Prompts, and `· NEW` markers.
+The report is available as JSON at `GET /api/scans/:id`, as a polished PDF handoff at `GET /api/scans/:id/export.pdf`, as Markdown at `GET /api/scans/:id/export.md`, or as a redacted shareable summary at `GET /api/scans/:id/summary` (verdict, severity counts, and coverage only — no target, paths, findings, or report ID). The PDF is written in plain English for a developer or AI coding tool and includes the verdict, top priorities, coverage, every issue and fix with masked evidence, suggested code, 3-step playbooks, and copy-paste AI fix prompts. Markdown includes coverage, skipped/partial categories, the comparison summary and archive-rename warning, severity notes, blast radius, 3-step playbooks, Fix Prompts, and `· NEW` markers.
 
 The `/demo` report is a hand-written sample normalized through the same pipeline so it displays all current fields and UI. It also includes a fictional previous scan so the comparison banner (`new` / `still open` / `resolved`) and `New since last scan` / `Seen in last scan` chips are visible without running a scan.
 
@@ -316,6 +316,7 @@ The `/demo` report is a hand-written sample normalized through the same pipeline
 - **Scan page:** live progress events while a scan runs.
 - **Report view:** verdict banner, partial-coverage banner when categories were skipped or only partly checked, optional comparison banner (including renamed-archive warning), per-category statuses/checklists, finding cards, and a **Copy redacted summary** action.
 - **Finding card:** severity, confidence, new/existing chip, what/why/fix, code panel, severity note, blast radius, 3-step playbook, and a copyable Fix Prompt.
+- **PDF handoff:** polished plain-English document for a developer or AI coding tool, with the verdict, top priorities, every issue and fix, masked evidence, suggested code, and copy-paste AI prompts.
 - **Markdown export:** self-contained text report for sharing or pasting into an issue.
 - **Redacted summary:** one-click copy (or `/api/scans/:id/summary`) of the verdict, severity counts, and coverage `X/6` with no target, paths, findings, or report ID.
 
@@ -330,6 +331,7 @@ The `/demo` report is a hand-written sample normalized through the same pipeline
 | `POST` | `/api/scans/upload` | `multipart/form-data` with one `file` field containing a `.zip` (≤ 55 MB) → `202 { id, status: "queued" }` |
 | `GET` | `/api/scans/:id` | Progress while running; once complete includes the normalized `report`. |
 | `GET` | `/api/scans/:id/export.md` | Markdown report attachment (not cached). |
+| `GET` | `/api/scans/:id/export.pdf` | Plain-English PDF handoff attachment (not cached). |
 | `GET` | `/api/scans/:id/summary` | Redacted shareable summary: verdict, counts, coverage only. |
 | `GET` | `*` (non-API) | Serves the built SPA; missing assets return 404. |
 

@@ -371,7 +371,7 @@ function AnatomySection() {
               Open the full sample report
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
-            <p>16 findings across all six checks. Export the whole thing as Markdown in one click.</p>
+            <p>16 findings across all six checks. Export the whole thing as a polished PDF handoff for a developer or AI coder — or as Markdown.</p>
           </div>
         </div>
 

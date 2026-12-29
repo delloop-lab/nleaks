@@ -7,6 +7,7 @@ import multer from 'multer';
 import { openDatabase } from './db.js';
 import { buildDemoReport } from './demo.js';
 import { reportToMarkdown, reportToSummary } from './markdown.js';
+import { reportToPdf } from './pdf.js';
 import { MAX_DOWNLOAD_BYTES } from './scanner/repo.js';
 import { NLeaksFetchError } from './scanner/safe-fetch.js';
 import { normalizeReport, runAudit } from './scanner/index.js';
@@ -370,6 +371,26 @@ api.get('/scans/:id/export.md', (req, res) => {
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
   res.setHeader('Cache-Control', 'no-store');
   res.send(markdown);
+});
+
+api.get('/scans/:id/export.pdf', async (req, res, next) => {
+  const { id } = req.params;
+  const report = loadStoredReport(id);
+  if (!report) {
+    return res.status(404).type('text/plain').send('That report does not exist, or the scan has not finished yet.');
+  }
+  const origin = `${req.protocol}://${req.get('host')}`;
+  const filename = id === 'demo' ? 'nleaks-demo-report.pdf' : `nleaks-report-${id}.pdf`;
+  try {
+    const pdf = await reportToPdf(report, { origin });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Length', String(pdf.length));
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(pdf);
+  } catch (error) {
+    next(error);
+  }
 });
 
 api.get('/scans/:id/summary', (req, res) => {

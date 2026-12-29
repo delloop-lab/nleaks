@@ -30,6 +30,8 @@ See [`benchmarks/results/latest.md`](./benchmarks/results/latest.md) for the ful
 
 Every finding explains **what** was found, **why** it matters, **how to fix it** (with code), the **evidence**, and a **confidence** level. Findings also carry a plain-English **severity note**, **blast radius**, **3-step remediation playbook**, and a tightly scoped **Fix Prompt** for Cursor / Claude Code / OpenCode. Reports are written in plain English and sorted by severity.
 
+Download the whole report as a polished plain-English **PDF handoff** for a developer or AI coding tool, or as Markdown. The PDF opens with the verdict and top priorities, then walks through every issue and fix with masked evidence, suggested code, and copy-paste AI prompts.
+
 No signup. No install. No SDK. Scans are stored behind unguessable IDs.
 
 See **[NLEAKS.md](./NLEAKS.md)** for the complete standalone description of every check, input, report field, safety guarantee, and limitation, and **[CHANGELOG.md](./CHANGELOG.md)** for release notes.
@@ -146,6 +148,7 @@ When a scan runs, NLeaks looks up the latest completed scan with the same target
 | `POST` | `/api/scans/upload` | `multipart/form-data` with a single `file` field containing a `.zip` (≤ 55 MB) → `202 { id, status: "queued" }` |
 | `GET` | `/api/scans/:id` | Scan status/progress while running; once complete includes `report`. Use `demo` for the sample report. |
 | `GET` | `/api/scans/:id/export.md` | Download the report as Markdown (attachment) |
+| `GET` | `/api/scans/:id/export.pdf` | Download a polished plain-English PDF handoff for a developer or AI coder (attachment) |
 | `GET` | `/api/scans/:id/summary` | Redacted shareable summary (verdict, counts, coverage only — no target, paths, findings, or report ID) |
 | `GET` | `*` (non-API) | Serves the built SPA (`index.html`); missing files/assets return real 404s |
 
@@ -214,9 +217,9 @@ Each finding keeps the original fields plus the new ones:
 }
 ```
 
-`normalizeFinding` fills extended fields for hand-written/legacy findings; `normalizeReport` upgrades stored reports on read (`GET /api/scans/:id` and `/export.md`) to `version: 2` and the six-category model. Legacy raw-SQL findings stored under `database` and old static-security IDs move into `code`; old live header/API-docs/GraphQL/debug/backup/health findings move into `exposure`; missing categories become honestly **skipped**; unknown extra categories and custom fields are preserved.
+`normalizeFinding` fills extended fields for hand-written/legacy findings; `normalizeReport` upgrades stored reports on read (`GET /api/scans/:id`, `/export.md`, and `/export.pdf`) to `version: 2` and the six-category model. Legacy raw-SQL findings stored under `database` and old static-security IDs move into `code`; old live header/API-docs/GraphQL/debug/backup/health findings move into `exposure`; missing categories become honestly **skipped**; unknown extra categories and custom fields are preserved.
 
-Verdicts: any `critical` or `high` finding → **HOLD** (`not-ready`); only `medium`/`low` findings → **ALMOST** (`almost`); no findings and all six categories fully checked → **SHIP IT** (`ready`); no findings but any category was skipped or only partly checked → **CLEAR SO FAR** (`partial`, with `verdict.coverage`; skipped/partial categories are highlighted in the UI and Markdown). `fixPrompt` always ends with: `Before editing, confirm you will not modify unrelated routes, auth middleware, database migrations, or existing tests.`
+Verdicts: any `critical` or `high` finding → **HOLD** (`not-ready`); only `medium`/`low` findings → **ALMOST** (`almost`); no findings and all six categories fully checked → **SHIP IT** (`ready`); no findings but any category was skipped or only partly checked → **CLEAR SO FAR** (`partial`, with `verdict.coverage`; skipped/partial categories are highlighted in the UI, PDF handoff, and Markdown). `fixPrompt` always ends with: `Before editing, confirm you will not modify unrelated routes, auth middleware, database migrations, or existing tests.`
 
 ## Tests
 
@@ -236,13 +239,13 @@ The suite uses Node's built-in test runner and covers:
 - raw SQL interpolation, dynamic execution, SSRF, and weak password hashing,
 - editor/MCP config secrets, SQLite dumps, OS junk, weak `.gitignore`, repo/ZIP/directory loaders, Git loose-object decoding, and packed-history markers,
 - Git history secret scanning, lockfile parsers (npm/yarn/pnpm/bun), typosquats, registry 404s, OSV advisories, and offline mode,
-- comparison (`new` / `existing` / `resolved`), extended finding fields, legacy report normalization, demo report fields, and Markdown export,
+- comparison (`new` / `existing` / `resolved`), extended finding fields, legacy report normalization, demo report fields, and Markdown + PDF handoff export,
 - webhook signature/raw-body checks, unchecked form fetches, form/fetch targets with no matching route, API route matching across frameworks, and leftover localhost URLs,
 - SSRF blocking, read-only method guard, security headers, CORS, rate-limit headers, API docs, GraphQL introspection, debug endpoints, backups, health payloads, source maps, and live-site scans against local fixture servers (leaky and clean),
 - SPF/DMARC/MX classifiers and findings with synthetic resolvers,
 - target classification, zip/repo loading, verdict rules, and the demo report,
 - verdict coverage (`CLEAR SO FAR` vs `SHIP IT`), cookie flag findings (`HttpOnly`, `Secure`, missing/SameSite=None), `dep-` supply-chain IDs with legacy `keys-` migration, the fixPrompt guardrail, zip project fingerprints and renamed-archive comparisons, redacted summaries, and hardening regressions (forged zip entry sizes, ZIP traversal),
-- the HTTP API end to end: validation, zip upload → report → Markdown/summary export, renamed-zip comparison, live URL scans, error states, rate limiting, SPA serving, and asset 404s.
+- the HTTP API end to end: validation, zip upload → report → Markdown/PDF/summary export, renamed-zip comparison, live URL scans, error states, rate limiting, SPA serving, and asset 404s.
 
 ## Project layout
 
@@ -252,6 +255,7 @@ server/
   db.js             SQLite scan store (includes previous-scan lookup)
   target.js         Input classification/sanitising
   markdown.js       Markdown report export and redacted summary
+  pdf.js            Polished plain-English PDF handoff export
   demo.js           Sample report (/demo)
   scanner/          access, auth, code-utils, compare, database, dns, forms,
                     history, hygiene, live, live-extras, repo, safe-fetch,
