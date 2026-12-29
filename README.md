@@ -266,6 +266,18 @@ Static checks are heuristics. A finding means "we did not see this guarded in th
 
 ## License
 
-[PolyForm Noncommercial License 1.0.0](./LICENSE).
+NLeaks is released under the [PolyForm Noncommercial License 1.0.0](./LICENSE).
+
+You are welcome to download, install, use, modify and share NLeaks for personal, educational, research and other noncommercial purposes.
+
+Commercial use, including offering NLeaks as a paid hosted service, incorporating it into commercial products or redistributing it for commercial gain, requires separate written permission.
+
+Interested in commercial licensing, partnerships or enterprise deployment? Contact The Novita Group at [lou@novitagroup.com](mailto:lou@novitagroup.com) to discuss arrangements.
+
+Copyright © 2026 The Novita Group Pty Ltd. All rights reserved.
 
 Required Notice: Copyright (c) 2026 The Novita Group Pty Ltd. / Lou Schillaci (https://github.com/delloop-lab/nleaks)
+
+## Contact
+
+Questions, feedback, or general enquiries: [lou@novitagroup.com](mailto:lou@novitagroup.com)

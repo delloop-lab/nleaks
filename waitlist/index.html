@@ -1262,6 +1262,17 @@
         color: rgba(244, 239, 228, 0.48);
       }
 
+      .footer-legal a {
+        color: rgba(244, 239, 228, 0.78);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        transition: color 0.16s ease;
+      }
+
+      .footer-legal a:hover {
+        color: var(--teal-bright);
+      }
+
       .site-footer :focus-visible,
       .how :focus-visible,
       .cta-band :focus-visible {
@@ -2000,6 +2011,18 @@
             </details>
 
             <details class="faq-item">
+              <summary>Can I use NLeaks commercially?</summary>
+              <p>
+                The public v0.1.0 release is under the PolyForm Noncommercial License 1.0.0, so personal, educational,
+                research, and other noncommercial use is welcome. Commercial use — including offering NLeaks as a paid
+                hosted service, bundling it into commercial products, or redistributing it for commercial gain —
+                requires separate written permission. Email
+                <a href="mailto:lou@novitagroup.com">lou@novitagroup.com</a> to discuss licensing, partnerships, or
+                enterprise deployment.
+              </p>
+            </details>
+
+            <details class="faq-item">
               <summary>Is this a penetration test?</summary>
               <p>
                 No. NLeaks catches common pre-launch leaks and hygiene gaps, with evidence and a fix for every finding.
@@ -2079,8 +2102,9 @@
         </div>
 
         <div class="footer-legal">
-          <span>© 2026 NLeaks. Built for solo builders.</span>
+          <span>© 2026 The Novita Group Pty Ltd. · Built for solo builders.</span>
           <span>PolyForm Noncommercial 1.0.0 · Hosted beta waitlist open</span>
+          <span>Enquiries: <a href="mailto:lou@novitagroup.com">lou@novitagroup.com</a></span>
         </div>
       </div>
     </footer>
