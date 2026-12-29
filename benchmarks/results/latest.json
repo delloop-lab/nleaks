@@ -1,0 +1,260 @@
+{
+  "generatedAt": "2026-12-29T17:34:14.243Z",
+  "notice": "Synthetic baseline only — not independent real-world validation.",
+  "summary": {
+    "cases": 4,
+    "expected": 10,
+    "actual": 10,
+    "caught": 10,
+    "missed": 0,
+    "unexpected": 0,
+    "precision": 100,
+    "recall": 100,
+    "cleanCases": 2,
+    "cleanCasesWithUnexpected": 0
+  },
+  "results": [
+    {
+      "id": "vulnerable-nextjs-notes",
+      "label": "Vulnerable Next.js notes app",
+      "description": "Leaked Stripe key, missing auth and RLS, missing FK index, unsigned webhook, unchecked form fetch.",
+      "expectedCount": 6,
+      "actualCount": 6,
+      "caught": [
+        {
+          "category": "keys",
+          "id": "keys-stripe-live-529096011a3833e5",
+          "title": "A Stripe live secret key is hardcoded in your repo",
+          "severity": "critical"
+        },
+        {
+          "category": "auth",
+          "id": "auth-route-d493f333b8e2",
+          "title": "GET /api/notes does not check who is asking",
+          "severity": "high"
+        },
+        {
+          "category": "auth",
+          "id": "auth-rls-ab5aa97074c4",
+          "title": "Public table “notes” has no Row Level Security in your migrations",
+          "severity": "high"
+        },
+        {
+          "category": "database",
+          "id": "db-prisma-ubamj6",
+          "title": "Note.authorId has no database index",
+          "severity": "high"
+        },
+        {
+          "category": "forms",
+          "id": "forms-webhook-unsigned-b48fe9facc48",
+          "title": "Your webhook accepts requests from anyone",
+          "severity": "critical"
+        },
+        {
+          "category": "forms",
+          "id": "forms-ok-45723bd39d1d",
+          "title": "Your form says “sent” even when the request fails",
+          "severity": "high"
+        }
+      ],
+      "missed": [],
+      "unexpected": [],
+      "precision": 100,
+      "recall": 100,
+      "verdict": "HOLD",
+      "categories": [
+        {
+          "id": "auth",
+          "status": "fail",
+          "findings": 2
+        },
+        {
+          "id": "keys",
+          "status": "fail",
+          "findings": 1
+        },
+        {
+          "id": "exposure",
+          "status": "skipped",
+          "findings": 0
+        },
+        {
+          "id": "code",
+          "status": "pass",
+          "findings": 0
+        },
+        {
+          "id": "database",
+          "status": "fail",
+          "findings": 1
+        },
+        {
+          "id": "forms",
+          "status": "fail",
+          "findings": 2
+        }
+      ]
+    },
+    {
+      "id": "vulnerable-express-shop",
+      "label": "Vulnerable Express shop API",
+      "description": "SQL injection, MD5 password hashing, hardcoded JWT fallback, missing FK index.",
+      "expectedCount": 4,
+      "actualCount": 4,
+      "caught": [
+        {
+          "category": "code",
+          "id": "code-sql-injection-36c7f5d8288d",
+          "title": "A SQL query is built by inserting request data directly into the string",
+          "severity": "critical"
+        },
+        {
+          "category": "code",
+          "id": "code-weak-hash-94d9b18f08a8",
+          "title": "Passwords are hashed with MD5",
+          "severity": "high"
+        },
+        {
+          "category": "keys",
+          "id": "keys-secret-fallback-e4db14cf8580",
+          "title": "Your code falls back to a hardcoded jwt secret when JWT_SECRET is missing",
+          "severity": "critical"
+        },
+        {
+          "category": "database",
+          "id": "db-sql-1jq09kq",
+          "title": "orders.user_id has no database index",
+          "severity": "high"
+        }
+      ],
+      "missed": [],
+      "unexpected": [],
+      "precision": 100,
+      "recall": 100,
+      "verdict": "HOLD",
+      "categories": [
+        {
+          "id": "auth",
+          "status": "pass",
+          "findings": 0
+        },
+        {
+          "id": "keys",
+          "status": "fail",
+          "findings": 1
+        },
+        {
+          "id": "exposure",
+          "status": "skipped",
+          "findings": 0
+        },
+        {
+          "id": "code",
+          "status": "fail",
+          "findings": 2
+        },
+        {
+          "id": "database",
+          "status": "fail",
+          "findings": 1
+        },
+        {
+          "id": "forms",
+          "status": "pass",
+          "findings": 0
+        }
+      ]
+    },
+    {
+      "id": "clean-nextjs-notes",
+      "label": "Clean Next.js notes app",
+      "description": "Guarded routes with ownership checks, RLS, indexes, env-only secrets, checked form fetch.",
+      "expectedCount": 0,
+      "actualCount": 0,
+      "caught": [],
+      "missed": [],
+      "unexpected": [],
+      "precision": 100,
+      "recall": 100,
+      "verdict": "CLEAR SO FAR",
+      "categories": [
+        {
+          "id": "auth",
+          "status": "pass",
+          "findings": 0
+        },
+        {
+          "id": "keys",
+          "status": "pass",
+          "findings": 0
+        },
+        {
+          "id": "exposure",
+          "status": "skipped",
+          "findings": 0
+        },
+        {
+          "id": "code",
+          "status": "pass",
+          "findings": 0
+        },
+        {
+          "id": "database",
+          "status": "pass",
+          "findings": 0
+        },
+        {
+          "id": "forms",
+          "status": "pass",
+          "findings": 0
+        }
+      ]
+    },
+    {
+      "id": "clean-vite-landing",
+      "label": "Clean Vite landing page",
+      "description": "Simple static React landing page with no backend or forms.",
+      "expectedCount": 0,
+      "actualCount": 0,
+      "caught": [],
+      "missed": [],
+      "unexpected": [],
+      "precision": 100,
+      "recall": 100,
+      "verdict": "CLEAR SO FAR",
+      "categories": [
+        {
+          "id": "auth",
+          "status": "pass",
+          "findings": 0
+        },
+        {
+          "id": "keys",
+          "status": "pass",
+          "findings": 0
+        },
+        {
+          "id": "exposure",
+          "status": "skipped",
+          "findings": 0
+        },
+        {
+          "id": "code",
+          "status": "pass",
+          "findings": 0
+        },
+        {
+          "id": "database",
+          "status": "skipped",
+          "findings": 0
+        },
+        {
+          "id": "forms",
+          "status": "pass",
+          "findings": 0
+        }
+      ]
+    }
+  ]
+}

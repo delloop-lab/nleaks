@@ -13,6 +13,12 @@ NLeaks is a dead-simple pre-launch security and hygiene auditor for solo builder
 
 > **Hosted beta coming soon.** The hosted version isn’t live yet — [join the waitlist](https://tally.so/r/Z9l96v) for early access. Prefer to run it yourself? The self-hosted **v0.1.0** release is available now.
 
+## Validation baseline
+
+NLeaks publishes its benchmark harness and latest results in [`benchmarks/`](./benchmarks/README.md). The current synthetic baseline covers 2 vulnerable apps and 2 clean controls: 10 expected issues, 10 caught, 0 unexpected findings. That checks the designed cases and regression behavior — not real-world accuracy. Next step: evaluate against independent real applications with known issues and clean samples.
+
+See [`benchmarks/results/latest.md`](./benchmarks/results/latest.md) for the full scorecard. Run it yourself with `npm run benchmark`.
+
 | # | Category | Coverage | What it looks for |
 |---|----------|----------|-------------------|
 | 01 | **Access & auth** | Live URL + Repo | **Live:** open `/api/*` paths answering without login, plain HTTP, unsafe auth cookies, permissive CORS, missing rate-limit headers. **Repo:** API handlers with no session or key check, Server Actions and RSC loaders with no server-side auth, cron/job routes without `CRON_SECRET`/Bearer verification, IDOR/ownership gaps in authenticated handlers keyed by a request id, Supabase tables missing RLS, always-true RLS/storage policies, public storage buckets, routes trusting client-supplied `role`/`price`/`credits`/owner ids. |
