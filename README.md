@@ -3,7 +3,15 @@
 [![CI](https://github.com/delloop-lab/nleaks/actions/workflows/ci.yml/badge.svg)](https://github.com/delloop-lab/nleaks/actions/workflows/ci.yml)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-orange.svg)](./LICENSE)
 
+[![NLeaks — find what's leaking before launch day](docs/hero.png)](https://nleaks-waitlist.vercel.app/)
+
+**Find what’s leaking before launch day.** NLeaks checks vibe-coded apps for open APIs, leaked keys, missing auth, unsafe generated code, and silent form failures — before real users find them.
+
+[**Join the hosted beta waitlist**](https://tally.so/r/Z9l96v) · [**Try self-hosted v0.1.0**](https://github.com/delloop-lab/nleaks/releases/tag/v0.1.0) · [**Visit the landing page**](https://nleaks-waitlist.vercel.app/)
+
 NLeaks is a dead-simple pre-launch security and hygiene auditor for solo builders and small teams. Point it at a live URL, a public GitHub repo, or upload a `.zip` of your code, and it checks the six areas that quietly break launches — and tells you exactly how to fix each finding.
+
+> **Hosted beta coming soon.** The hosted version isn’t live yet — [join the waitlist](https://tally.so/r/Z9l96v) for early access. Prefer to run it yourself? The self-hosted **v0.1.0** release is available now.
 
 | # | Category | Coverage | What it looks for |
 |---|----------|----------|-------------------|
