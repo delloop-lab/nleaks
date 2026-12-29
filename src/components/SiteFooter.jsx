@@ -63,7 +63,7 @@ export default function SiteFooter() {
         </div>
 
         <div className="footer-legal">
-          <span>© {year} NLeaks. Built for solo builders.</span>
+          <span>© {year} The Novita Group Pty Ltd. Built for solo builders.</span>
           <span>Secrets are masked and never stored raw. Reports live behind a private link.</span>
         </div>
       </div>

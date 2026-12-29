@@ -76,3 +76,7 @@ Use `expected: []` for a clean control. Keep fixture strings synthetic (no real 
 3. Track precision, recall, and missed categories per case, and turn every confirmed miss or false positive into a regression case.
 4. Add live-site cases once a controlled fixture site is available.
 5. Publish the scorecard and methodology alongside the hosted beta.
+
+---
+
+Copyright © 2026 The Novita Group Pty Ltd. All rights reserved.

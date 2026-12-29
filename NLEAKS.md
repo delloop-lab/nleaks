@@ -350,3 +350,7 @@ Configuration: `PORT` (3000), `HOST` (0.0.0.0), `NLEAKS_DB_PATH` (`./data/nleaks
 - Lockfile checks cover npm ecosystems only, cap package/advisory counts, and depend on the npm registry and OSV being reachable when the scan runs.
 - Public/publishable key classification is pattern-based; verify anything ambiguous with the provider.
 - Live site scans do not check database indexes; repo scans do not test how a deployed app behaves under attack.
+
+---
+
+Copyright © 2026 The Novita Group Pty Ltd. All rights reserved.
