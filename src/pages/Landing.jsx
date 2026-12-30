@@ -14,7 +14,7 @@ const CHECKS = [
     tone: 'teal',
     icon: LockKeyhole,
     name: 'Access & auth',
-    lead: 'Open routes, missing checks, and ownership gaps that let the wrong person in — or let the right person reach someone else’s data.',
+    lead: 'Open routes, missing checks, and access rules that let the wrong person in — or let the right person reach someone else’s data.',
     items: [
       'Open account, user, order, and admin API paths (live)',
       'CORS that reflects any website while allowing credentials (live)',
@@ -25,6 +25,7 @@ const CHECKS = [
       'Cron and job routes that don’t verify CRON_SECRET or a Bearer token (repo)',
       'IDOR: authenticated handlers keyed by a request id with no owner or tenant scope (repo)',
       'Supabase tables missing Row Level Security, always-true policies, and public storage buckets (repo)',
+      'Firestore and Storage rules left open, in test mode, sign-in-only, or missing ownership checks (repo)',
       'Handlers that trust role, price, credits, or owner ids from the request body (repo)',
     ],
     scope: 'Live URL + Repo',
@@ -183,7 +184,7 @@ const LIMITS = [
   },
   {
     title: 'Static code checks are heuristics.',
-    text: 'A “no auth check here” finding means we didn’t see one. Confirm it in the file, the way you would a good code review comment.',
+    text: 'A “no auth check here” finding means we didn’t see one. Firestore and Storage rules are read from the files in your repo — the Firebase emulator and live deployed rules are not run. Confirm findings in the file, the way you would a good code review comment.',
   },
   {
     title: 'Some sites block robots.',
@@ -320,7 +321,7 @@ function HowSection() {
             Live URL scans cover the outside: auth probes, unsafe CORS, cookie flags, rate-limit headers, security headers,
             public API docs, GraphQL introspection, exposed debug and backup paths, chatty health endpoints, keys in public
             bundles, source maps, and live forms with email DNS. Repo scans go deeper: handlers, Server Actions and RSC
-            loaders, ownership/IDOR, cron routes, RLS and storage policies, request-body trust, Git history, lockfile CVEs,
+            loaders, ownership/IDOR, cron routes, Supabase RLS and storage policies, Firebase Firestore and Storage rules, request-body trust, Git history, lockfile CVEs,
             raw SQL and unsafe code patterns, uploads, XSS sinks, build configs, database indexes, webhook idempotency, and
             forms. Either way, the whole report reads in about a minute.
           </span>

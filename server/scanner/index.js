@@ -2,6 +2,7 @@ import { scanAccessControls } from './access.js';
 import { scanRepoAuth } from './auth.js';
 import { compareWithPrevious } from './compare.js';
 import { scanDatabaseForFiles } from './database.js';
+import { scanFirebaseRules } from './firebase.js';
 import { scanFormsAndWebhooks } from './forms.js';
 import { scanGitHistory } from './history.js';
 import { scanHygiene } from './hygiene.js';
@@ -129,9 +130,12 @@ function categoryPassSummary(id, kind, stats) {
       const paths = stats.answered === stats.probed ? `all ${stats.probed} common API paths` : `${stats.answered} of ${stats.probed} common API paths`;
       return `No open account or admin endpoints: we tried ${paths} without a login and none returned private data.`;
     }
-    if (stats.middlewareGuard) return 'No missing auth checks or ownership gaps found in API routes, Server Actions, or Server Components; your Next.js middleware appears to handle authentication.';
-    if (stats.expressGlobalGuard) return 'No unguarded routes or ownership gaps found; an Express auth middleware appears to protect them.';
-    return `No missing auth checks, ownership gaps, or unprotected cron routes spotted across ${plural(stats.filesChecked, 'route or server file')}.`;
+    const firebaseNote = stats.rulesFilesChecked > 0
+      ? ` Checked ${plural(stats.rulesFilesChecked, 'Firebase rules file')} for open rules, test-mode dates, ownership, and writable fields.`
+      : '';
+    if (stats.middlewareGuard) return `No missing auth checks or ownership gaps found in API routes, Server Actions, or Server Components; your Next.js middleware appears to handle authentication.${firebaseNote}`;
+    if (stats.expressGlobalGuard) return `No unguarded routes or ownership gaps found; an Express auth middleware appears to protect them.${firebaseNote}`;
+    return `No missing auth checks, ownership gaps, or unprotected cron routes spotted across ${plural(stats.filesChecked, 'route or server file')}.${firebaseNote}`;
   }
   if (id === 'keys') {
     if (kind === 'site') return 'No keys found in your public JavaScript, exposed .env files, or an open .git folder.';
@@ -515,10 +519,12 @@ export async function runAudit({ id, target, kind, source, zipBuffer, createdAt,
   await sleep();
   const authBase = scanRepoAuth(repoData.files);
   const access = scanAccessControls(repoData.files);
+  const firebase = scanFirebaseRules(repoData.files);
   const staticSecurity = scanStaticSecurity(repoData.files);
   const authFindings = sortFindings([
     ...authBase.findings.filter((finding) => finding.category === 'auth'),
     ...access.findings.filter((finding) => finding.category === 'auth'),
+    ...firebase.findings.filter((finding) => finding.category === 'auth'),
   ]);
   const auth = {
     findings: authFindings,
@@ -530,6 +536,7 @@ export async function runAudit({ id, target, kind, source, zipBuffer, createdAt,
         ? `Checked ${plural(authBase.stats.rlsTablesChecked, 'public Supabase table')} in your SQL migrations for missing Row Level Security.`
         : 'Looked for client-side Supabase service-role exposure and leaked public env prefixes.',
       `Read ${plural(access.stats.policiesChecked, 'RLS/storage policy', 'RLS/storage policies')} for always-true conditions (USING (true) / WITH CHECK (true)) and ${plural(access.stats.routeFilesChecked, 'server route file')} for request-body fields like role, price, credits, or owner ids trusted over the session (${plural(access.stats.trustedFields, 'trusted field')}).`,
+      ...firebase.checks,
       authBase.stats.middlewareGuard
         ? `Saw an auth guard in \`${authBase.stats.middlewareGuard}\`; missing-auth findings for routes it covers were suppressed, but ownership/IDOR checks still ran.`
         : authBase.stats.expressGlobalGuard
@@ -546,6 +553,7 @@ export async function runAudit({ id, target, kind, source, zipBuffer, createdAt,
       publicBuckets: access.stats.publicBuckets,
       routeFilesChecked: access.stats.routeFilesChecked,
       trustedFields: access.stats.trustedFields,
+      ...firebase.stats,
     },
   };
   reportUpdate(

@@ -7,7 +7,7 @@
     <title>NLeaks — Find what’s leaking before launch day</title>
     <meta
       name="description"
-      content="You vibe-coded the app. NLeaks checks what got left behind — open APIs, leaked keys, missing auth, unsafe generated code, and silent form failures — before launch day. Join the hosted beta waitlist or self-host v0.1.0 today."
+      content="You vibe-coded the app. NLeaks checks what got left behind — open APIs, leaked keys, missing auth, unsafe Firebase and database rules, risky generated code, and silent form failures — before launch day. Join the hosted beta waitlist or self-host v0.1.0 today."
     />
     <link rel="icon" type="image/png" href="./favico.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -19,7 +19,7 @@
     <meta property="og:title" content="NLeaks — Find what’s leaking before launch day" />
     <meta
       property="og:description"
-      content="You vibe-coded the app. NLeaks checks what got left behind — open APIs, leaked keys, missing auth, unsafe generated code, and silent form failures. Join the hosted beta waitlist."
+      content="You vibe-coded the app. NLeaks checks what got left behind — open APIs, leaked keys, missing auth, unsafe Firebase and database rules, risky generated code, and silent form failures. Join the hosted beta waitlist."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://nleaks-waitlist.vercel.app/" />
@@ -285,6 +285,7 @@
       .brand {
         display: inline-flex;
         align-items: center;
+        gap: 10px;
         flex: none;
         padding: 7px 13px;
         border-radius: 12px;
@@ -303,6 +304,21 @@
         display: block;
         width: auto;
         height: 32px;
+      }
+
+      .beta-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 7px;
+        border-radius: 999px;
+        background: var(--teal-bright);
+        color: var(--dark);
+        font-family: var(--font-mono);
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        line-height: 1.2;
+        white-space: nowrap;
       }
 
       .site-nav {
@@ -1504,8 +1520,9 @@
   <body>
     <header class="site-header">
       <div class="container header-inner">
-        <a class="brand" href="#top" aria-label="NLeaks home">
+        <a class="brand" href="#top" aria-label="NLeaks home — beta">
           <img src="./logo.png" alt="NLeaks" class="brand-logo" width="1655" height="608" />
+          <span class="beta-badge">BETA</span>
         </a>
 
         <nav class="site-nav" aria-label="Primary">
@@ -1706,8 +1723,8 @@
               </div>
               <h3>Access &amp; auth</h3>
               <p>
-                Open API routes, missing session checks, Supabase tables without RLS, always-true policies, and
-                ownership gaps that let the wrong person in.
+                Open API routes, missing session checks, Supabase tables without RLS, always-true policies, Firebase
+                Firestore/Storage rules left open or in test mode, and ownership gaps that let the wrong person in.
               </p>
             </article>
 
@@ -1936,7 +1953,7 @@
                 </li>
                 <li>
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-                  <span>Static checks are heuristics — NLeaks shows the file, line, or response behind every finding.</span>
+                  <span>Static checks are heuristics — NLeaks shows the file, line, or response behind every finding. Firebase Firestore and Storage rules are checked statically; the emulator and live deployed rules are not run.</span>
                 </li>
                 <li>
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -1952,7 +1969,7 @@
 
           <div class="quality-strip" aria-label="Release quality">
             <div class="quality-item">
-              <strong>191 automated checks</strong>
+              <strong>201 automated checks</strong>
               <span>Scanners, reports, uploads, and safety checks are all covered</span>
             </div>
             <div class="quality-item">
@@ -2007,6 +2024,16 @@
               <p>
                 No. Live scans use read-only GET, HEAD, and OPTIONS requests. Repo and .zip scans read your code and
                 lockfiles without running it. Nothing is installed in your app.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary>Does NLeaks check Firebase Security Rules?</summary>
+              <p>
+                Yes. Repo and .zip scans read <code>firestore.rules</code> and <code>storage.rules</code> (plus custom
+                paths referenced by <code>firebase.json</code>) and flag always-open rules, leftover test-mode dates,
+                sign-in-only rules, missing ownership checks, and Firestore writes with no field validation. It is a
+                static read — the Firebase emulator and live deployed rules are not run.
               </p>
             </details>
 

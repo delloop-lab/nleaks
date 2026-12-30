@@ -4,7 +4,7 @@ NLeaks is a pre-launch security and hygiene auditor for small teams and solo bui
 
 | # | Category | Coverage | One-line summary |
 |---|----------|----------|------------------|
-| 01 | **Access & auth** | Live + Repo | Open API paths, missing auth checks, ownership/IDOR gaps, Server Action and cron protection, permissive access rules. |
+| 01 | **Access & auth** | Live + Repo | Open API paths, missing auth checks, ownership/IDOR gaps, Server Action and cron protection, permissive access rules, and Firebase Firestore/Storage Security Rules. |
 | 02 | **Secrets & history** | Live + Repo | Secrets in code, bundles, history, editor configs, leftovers, and hardcoded secret fallbacks. |
 | 03 | **Public exposure** | Live only | Security headers, API docs, GraphQL introspection, debug paths, backups, and health endpoints. |
 | 04 | **Risky code & dependencies** | Repo only | Raw SQL, unsafe code patterns, unvalidated uploads, XSS sinks, weakened build configs, and lockfile CVEs. |
@@ -135,6 +135,15 @@ Repository scans are fully static.
   - pass the whole `req.body`/`request.json()` into an update/insert/create or spread it;
   - destructure sensitive fields (`role`, `roles`, `isAdmin`, `plan`, `credits`, `balance`, `price`, `amount`, `total`, `discount`, `ownerId`, `userId`, `accountId`, `tenantId`, `orgId`, `paid`, etc.) from the request body; or
   - read such a field directly (`req.body.role`).
+- **Firebase Security Rules (Firestore and Storage)** — static audit of `firestore.rules`, `storage.rules`, and any custom rules paths referenced by `firebase.json` (single object or array entries). Findings are filed under Access & auth:
+  - **Always-open rules** — `allow read, write: if true;` (or no condition, `1 == 1`, or an `|| true` branch). Write-capable rules are critical; read-only rules are high.
+  - **Firebase test-mode dates** — `request.time < timestamp.date(...)` (or equivalent). While the date is in the future anyone can use the path; afterwards real users are locked out.
+  - **Sign-in-only rules** — conditions equivalent to `request.auth != null` on paths that carry data. Any account can pass, so one signed-in user can reach another user's documents or files.
+  - **Missing ownership checks** — user-scoped paths such as `/users/{userId}`, `/profiles/{userId}`, or Storage `/users/{userId}/...` whose condition never compares `request.auth.uid` with the path's user id. Admin custom-claim checks (`request.auth.token.admin`, roles/permissions claims) are treated as intentional gating.
+  - **Unvalidated Firestore client writes** — create/update/write rules that pass an ownership check but never validate fields (`request.resource.data.keys().hasOnly(...)`, `request.resource.data.diff(resource.data).affectedKeys()...`, or explicit field checks). Medium confidence. Guidance specifically calls out `role`, `plan`, `credits`, `isPaid`, `price`, and similar fields that must stay server-controlled.
+  - **Missing referenced rules files** — `firebase.json` points Firestore or Storage rules at a path that is not present in the scanned repo/archive, so `firebase deploy` may fail or leave old live rules in place.
+  - **Helper expansion and comments** — simple `function` helpers are expanded before judging a condition (for example `isOwner(userId)` or `signedIn()`), and comments are ignored so commented-out rules are not flagged.
+  - **Limits** — rules are parsed statically; NLeaks does not run the Firebase emulator, fetch live deployed rules, verify composite indexes, or audit Firebase Auth, App Check, Cloud Functions IAM, or app-specific payment logic. Complex conditions or custom helpers that do not match the recognized patterns may be missed or need a manual read.
 
 ### Category 02 — Secrets & history (repo)
 
@@ -350,6 +359,7 @@ Configuration: `PORT` (3000), `HOST` (0.0.0.0), `NLEAKS_DB_PATH` (`./data/nleaks
 - Lockfile checks cover npm ecosystems only, cap package/advisory counts, and depend on the npm registry and OSV being reachable when the scan runs.
 - Public/publishable key classification is pattern-based; verify anything ambiguous with the provider.
 - Live site scans do not check database indexes; repo scans do not test how a deployed app behaves under attack.
+- Firebase Security Rules checks are static heuristics over the rules files in the repo (`firestore.rules`, `storage.rules`, and `firebase.json` references). They do not run the Firebase emulator, fetch live deployed rules, or test requests against your project. NLeaks does not audit Firebase Auth configuration, App Check, Cloud Functions IAM, composite indexes, or app-specific payment logic.
 
 ---
 
