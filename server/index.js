@@ -28,6 +28,24 @@ const MAX_QUEUE = 40;
 // large uploads cannot exhaust the process.
 const MAX_PENDING_UPLOAD_BYTES = Math.max(0.000001, Number(process.env.NLEAKS_MAX_PENDING_UPLOAD_MB) || 220) * 1024 * 1024;
 const MAX_RATE_KEYS = 10000;
+const BETA_MODE = /^(1|true|yes|on)$/i.test(String(process.env.NLEAKS_BETA_MODE ?? '').trim());
+const DAILY_SCAN_LIMIT = Math.max(0, Math.floor(Number(process.env.NLEAKS_DAILY_SCAN_LIMIT) || 0));
+const BETA_REPO_MESSAGE = 'The hosted beta supports live URL scans only. GitHub repo and .zip scans are available when you self-host NLeaks, or when the full hosted version opens.';
+const BETA_UPLOAD_MESSAGE = 'The hosted beta supports live URL scans only. .zip uploads are available when you self-host NLeaks, or when the full hosted version opens.';
+const DAILY_LIMIT_MESSAGE = 'The hosted beta has reached its scan limit for today. Try again tomorrow, or self-host NLeaks for unlimited scans.';
+
+function startOfUtcDayIso(now = new Date()) {
+  const start = new Date(now);
+  start.setUTCHours(0, 0, 0, 0);
+  return start.toISOString();
+}
+
+function assertDailyCapacity() {
+  if (DAILY_SCAN_LIMIT <= 0) return;
+  if (db.countScansSince(startOfUtcDayIso()) >= DAILY_SCAN_LIMIT) {
+    throw new InputError(DAILY_LIMIT_MESSAGE, 503);
+  }
+}
 
 const db = openDatabase();
 db.markInterrupted();
@@ -228,12 +246,16 @@ api.get('/health', (req, res) => {
 
 api.post('/scans', scanLimiter, (req, res, next) => {
   try {
-    const { kind, target, source } = classifyTarget(req.body?.target);
+    const parsed = classifyTarget(req.body?.target);
+    if (BETA_MODE && parsed.kind === 'repo') {
+      throw new InputError(BETA_REPO_MESSAGE, 403);
+    }
+    assertDailyCapacity();
     assertEnqueueCapacity();
     const id = newScanId();
     const createdAt = new Date().toISOString();
-    db.createScan({ id, target, kind, source, createdAt });
-    enqueue({ id, target, kind, source });
+    db.createScan({ id, target: parsed.target, kind: parsed.kind, source: parsed.source, createdAt });
+    enqueue({ id, target: parsed.target, kind: parsed.kind, source: parsed.source });
     res.status(202).json({ id, status: 'queued' });
   } catch (error) {
     next(error);
@@ -245,7 +267,21 @@ const upload = multer({
   limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 4, fieldSize: 4 * 1024 },
 });
 
-api.post('/scans/upload', scanLimiter, (req, res, next) => {
+api.post('/scans/upload',
+  (req, res, next) => {
+    if (!BETA_MODE) return next();
+    return next(new InputError(BETA_UPLOAD_MESSAGE, 403));
+  },
+  (req, res, next) => {
+    try {
+      assertDailyCapacity();
+      next();
+    } catch (error) {
+      next(error);
+    }
+  },
+  scanLimiter,
+  (req, res, next) => {
   upload.single('file')(req, res, (error) => {
     if (error) {
       if (error instanceof multer.MulterError) {
@@ -266,6 +302,7 @@ api.post('/scans/upload', scanLimiter, (req, res, next) => {
       }
       const target = cleanUploadName(req.file.originalname);
       assertEnqueueCapacity(buffer.length);
+      assertDailyCapacity();
       const id = newScanId();
       const createdAt = new Date().toISOString();
       db.createScan({ id, target, kind: 'repo', source: 'zip', createdAt });
@@ -275,7 +312,8 @@ api.post('/scans/upload', scanLimiter, (req, res, next) => {
       next(uploadError);
     }
   });
-});
+  },
+);
 
 function parseEvents(raw) {
   if (!raw) return [];

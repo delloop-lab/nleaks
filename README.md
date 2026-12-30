@@ -88,6 +88,8 @@ Copy `.env.example` to `.env` if you want to change the defaults. The server loa
 | `NLEAKS_RATE_WINDOW_MS` | `600000` | Rate-limit window in milliseconds (minimum 10 s) |
 | `NLEAKS_TRUST_PROXY` | unset (`false`) | Express `trust proxy` value for `X-Forwarded-For` / `X-Forwarded-Proto`. Leave unset when directly exposed so clients cannot spoof their IP. Behind one reverse proxy, set `1` (also accepts `loopback` or an IP/subnet). |
 | `NLEAKS_MAX_PENDING_UPLOAD_MB` | `220` | Maximum total size of `.zip` uploads waiting in memory in the queue; excess uploads get `503` until space opens. |
+| `NLEAKS_BETA_MODE` | off | When `1`/`true`, rejects GitHub repo scans and `.zip` uploads with `403` and a plain-English message, leaving live URL scans only. Turn off on a larger server. |
+| `NLEAKS_DAILY_SCAN_LIMIT` | `0` (unlimited) | Global cap on new scans across all IPs per UTC day; excess requests get `503` with a friendly message. |
 | `NLEAKS_ALLOW_PRIVATE` | `false` | **Local development/tests only.** Allows fetching `localhost` and private IPs. Never enable on a public deployment. |
 
 ## How it works

@@ -337,7 +337,7 @@ The `/demo` report is a hand-written sample normalized through the same pipeline
 
 Errors are JSON `{ "error": "plain-English message" }` with `400`, `404`, `429` (with `Retry-After`), or `503` (queue full). The frontend polls each scan every ~650 ms.
 
-Configuration: `PORT` (3000), `HOST` (0.0.0.0), `NLEAKS_DB_PATH` (`./data/nleaks.db`), `NLEAKS_CONCURRENCY` (2, queue max 40), `NLEAKS_RATE_MAX` (20 per IP), `NLEAKS_RATE_WINDOW_MS` (600000, min 10000), `NLEAKS_TRUST_PROXY` (unset/`false`; set `1` only behind one reverse proxy), `NLEAKS_MAX_PENDING_UPLOAD_MB` (220, cap on queued zip bytes in memory), `NLEAKS_ALLOW_PRIVATE` (false). Responses also send `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` headers.
+Configuration: `PORT` (3000), `HOST` (0.0.0.0), `NLEAKS_DB_PATH` (`./data/nleaks.db`), `NLEAKS_CONCURRENCY` (2, queue max 40), `NLEAKS_RATE_MAX` (20 per IP), `NLEAKS_RATE_WINDOW_MS` (600000, min 10000), `NLEAKS_TRUST_PROXY` (unset/`false`; set `1` only behind one reverse proxy), `NLEAKS_MAX_PENDING_UPLOAD_MB` (220, cap on queued zip bytes in memory), `NLEAKS_BETA_MODE` (off; accepts `1`/`true`/`yes`/`on` and rejects GitHub repo + `.zip` scans with `403` while keeping live URL scans), `NLEAKS_DAILY_SCAN_LIMIT` (0 = unlimited; global daily cap across all IPs per UTC day, excess gets `503`), `NLEAKS_ALLOW_PRIVATE` (false). Responses also send `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` headers.
 
 ---
 

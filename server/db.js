@@ -82,6 +82,7 @@ export function openDatabase(dbPath = process.env.NLEAKS_DB_PATH || DEFAULT_DB_P
       UPDATE scans SET status = 'error', stage = 'error', detail = ?, events_json = ?, error = ?, completed_at = ? WHERE id = ?
     `),
     get: db.prepare('SELECT * FROM scans WHERE id = ?'),
+    countSince: db.prepare('SELECT COUNT(*) AS count FROM scans WHERE created_at >= ?'),
     previousComplete: db.prepare(`
       SELECT id, target, kind, source, report_json, created_at, completed_at
       FROM scans
@@ -143,6 +144,10 @@ export function openDatabase(dbPath = process.env.NLEAKS_DB_PATH || DEFAULT_DB_P
     },
     getScan(id) {
       return stmt.get.get(id) ?? null;
+    },
+    countScansSince(sinceIso) {
+      const row = stmt.countSince.get(sinceIso);
+      return Number(row?.count ?? 0);
     },
     getPreviousCompleted({ target, kind, excludeId, projectKey = null } = {}) {
       // Prefer the project fingerprint so a renamed archive still compares against its history;
