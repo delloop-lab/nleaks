@@ -303,9 +303,9 @@ function renderReport(doc, report, options) {
     return width;
   }
 
-  function drawMetaRow(label, value, y, { link = undefined, valueColor = COLORS.cream } = {}) {
+  function drawMetaRow(label, value, y, { link = undefined, valueColor = COLORS.ink } = {}) {
     doc.save();
-    doc.font('Helvetica-Bold').fontSize(6.4).fillColor(COLORS.creamFaint);
+    doc.font('Helvetica-Bold').fontSize(6.4).fillColor(COLORS.muted);
     doc.text(label.toUpperCase(), MARGIN, y + 2, { lineBreak: false, characterSpacing: 1.1 });
     drawText(truncate(value, 72), MARGIN + 78, y, {
       font: 'Helvetica',
@@ -325,10 +325,10 @@ function renderReport(doc, report, options) {
   function drawCover() {
     doc.addPage();
     doc.save();
-    doc.rect(0, 0, PAGE.width, PAGE.height).fill(COLORS.dark);
-    doc.fillOpacity(0.15).circle(PAGE.width - 20, 72, 185).fill(COLORS.teal);
-    doc.fillOpacity(0.08).circle(PAGE.width - 135, 285, 108).fill(COLORS.tealBright);
-    doc.fillOpacity(0.06).circle(10, PAGE.height - 10, 135).fill(COLORS.teal);
+    doc.rect(0, 0, PAGE.width, PAGE.height).fill('#ffffff');
+    doc.fillOpacity(0.06).circle(PAGE.width - 20, 72, 185).fill(COLORS.teal);
+    doc.fillOpacity(0.04).circle(PAGE.width - 135, 285, 108).fill(COLORS.tealBright);
+    doc.fillOpacity(0.04).circle(10, PAGE.height - 10, 135).fill(COLORS.teal);
     doc.restore();
 
     // Brand
@@ -336,23 +336,23 @@ function renderReport(doc, report, options) {
     doc.roundedRect(MARGIN, 42, 30, 30, 8).fill(COLORS.teal);
     doc.font('Helvetica-Bold').fontSize(18).fillColor(COLORS.dark);
     doc.text('N', MARGIN, 47.2, { width: 30, align: 'center', lineBreak: false });
-    doc.font('Helvetica-Bold').fontSize(15).fillColor(COLORS.cream);
+    doc.font('Helvetica-Bold').fontSize(15).fillColor(COLORS.ink);
     doc.text('NLeaks', MARGIN + 40, 49.2, { lineBreak: false });
-    doc.font('Helvetica').fontSize(7.1).fillColor(COLORS.creamFaint);
+    doc.font('Helvetica').fontSize(7.1).fillColor(COLORS.muted);
     const topRight = 'SECURITY & HYGIENE AUDITOR';
     const topRightW = doc.widthOfString(topRight) + topRight.length * 1.2;
     doc.text(topRight, PAGE.width - MARGIN - topRightW, 52.5, { lineBreak: false, characterSpacing: 1.2 });
     doc.restore();
 
     // Eyebrow + sample badge
-    doc.font('Helvetica-Bold').fontSize(7.8).fillColor(COLORS.tealBright);
+    doc.font('Helvetica-Bold').fontSize(7.8).fillColor(COLORS.tealDeep);
     doc.text('PLAIN-ENGLISH HANDOFF', MARGIN, 137, { lineBreak: false, characterSpacing: 1.8 });
     if (report.demo) {
       const badge = 'SAMPLE REPORT - FICTIONAL DATA';
       doc.font('Helvetica-Bold').fontSize(6.6);
       const badgeW = doc.widthOfString(badge) + 18;
-      doc.roundedRect(PAGE.width - MARGIN - badgeW, 132, badgeW, 19, 9.5).fill('#2a2417').strokeColor('#6e5b25').lineWidth(0.6).stroke();
-      doc.font('Helvetica-Bold').fontSize(6.6).fillColor('#e5c15c');
+      doc.roundedRect(PAGE.width - MARGIN - badgeW, 132, badgeW, 19, 9.5).fill('#f7f0dc').strokeColor('#d9c48a').lineWidth(0.6).stroke();
+      doc.font('Helvetica-Bold').fontSize(6.6).fillColor('#8a6a12');
       doc.text(badge, PAGE.width - MARGIN - badgeW, 138.3, { width: badgeW, align: 'center', lineBreak: false, characterSpacing: 0.8 });
     }
 
@@ -366,7 +366,7 @@ function renderReport(doc, report, options) {
       padX: 14,
       radius: 13,
     });
-    doc.font('Helvetica-Bold').fontSize(6.7).fillColor(COLORS.creamFaint);
+    doc.font('Helvetica-Bold').fontSize(6.7).fillColor(COLORS.muted);
     doc.text(
       total > 0 ? `${total} ISSUE${total === 1 ? '' : 'S'} FOUND` : 'NO ISSUES FOUND',
       MARGIN + stampW + 12,
@@ -383,7 +383,7 @@ function renderReport(doc, report, options) {
     drawText(headline, MARGIN, headlineTop, {
       font: 'Times-Bold',
       size: headlineSize,
-      color: COLORS.cream,
+      color: COLORS.ink,
       width: headlineWidth,
       lineGap: 0,
     });
@@ -397,7 +397,7 @@ function renderReport(doc, report, options) {
       drawText(subline, MARGIN, cursorY, {
         font: 'Helvetica',
         size: 10.9,
-        color: COLORS.creamMuted,
+        color: COLORS.ink2,
         width: 430,
         lineGap: 3,
       });
@@ -407,7 +407,7 @@ function renderReport(doc, report, options) {
     // Teal rule
     cursorY += 22;
     doc.save();
-    doc.moveTo(MARGIN, cursorY).lineTo(MARGIN + 46, cursorY).lineWidth(2.4).strokeColor(COLORS.tealBright).stroke();
+    doc.moveTo(MARGIN, cursorY).lineTo(MARGIN + 46, cursorY).lineWidth(2.4).strokeColor(COLORS.teal).stroke();
     doc.restore();
     cursorY += 20;
 
@@ -425,7 +425,7 @@ function renderReport(doc, report, options) {
     for (const [label, value] of metaRows) {
       drawMetaRow(label, value, cursorY, {
         link: label === 'Report' ? reportUrl : undefined,
-        valueColor: label === 'Report' ? COLORS.tealBright : COLORS.cream,
+        valueColor: label === 'Report' ? COLORS.tealDeep : COLORS.ink,
       });
       cursorY += 17;
     }
@@ -447,10 +447,10 @@ function renderReport(doc, report, options) {
       const x = MARGIN + index * (cellW + gap);
       doc.save();
       doc.lineWidth(0.7);
-      doc.roundedRect(x, countsY, cellW, 64, 8).fillAndStroke('#191f1b', COLORS.darkLine);
-      doc.font('Helvetica-Bold').fontSize(23).fillColor(value > 0 ? style.cover : COLORS.creamFaint);
+      doc.roundedRect(x, countsY, cellW, 64, 8).fillAndStroke(value > 0 ? style.soft : COLORS.card, COLORS.line);
+      doc.font('Helvetica-Bold').fontSize(23).fillColor(value > 0 ? style.color : COLORS.muted2);
       doc.text(String(value), x + 12, countsY + 9, { lineBreak: false });
-      doc.font('Helvetica-Bold').fontSize(6.6).fillColor(COLORS.creamFaint);
+      doc.font('Helvetica-Bold').fontSize(6.6).fillColor(COLORS.muted);
       doc.text(severity.toUpperCase(), x + 12, countsY + 43, { lineBreak: false, characterSpacing: 1.2 });
       doc.restore();
     });
@@ -458,11 +458,11 @@ function renderReport(doc, report, options) {
     if (noteY + noteH <= PAGE.height - 42) {
       doc.save();
       doc.lineWidth(0.7);
-      doc.roundedRect(MARGIN, noteY, CONTENT_W, noteH, 10).fillAndStroke(COLORS.dark2, COLORS.darkLine);
-      doc.rect(MARGIN, noteY + 8, 3, noteH - 16).fill(COLORS.tealBright);
-      doc.font('Helvetica-Bold').fontSize(6.9).fillColor(COLORS.tealBright);
+      doc.roundedRect(MARGIN, noteY, CONTENT_W, noteH, 10).fillAndStroke(COLORS.tealSoft, COLORS.tealLine);
+      doc.rect(MARGIN, noteY + 8, 3, noteH - 16).fill(COLORS.teal);
+      doc.font('Helvetica-Bold').fontSize(6.9).fillColor(COLORS.tealDeep);
       doc.text('FOR A DEVELOPER OR AN AI CODER', MARGIN + 18, noteY + 13, { lineBreak: false, characterSpacing: 1.1 });
-      doc.font('Helvetica').fontSize(8.5).fillColor(COLORS.creamMuted);
+      doc.font('Helvetica').fontSize(8.5).fillColor(COLORS.ink2);
       doc.text(
         'Every issue explains what is wrong, why it matters, and how to fix it - with a suggested code change and a copy-paste prompt for an AI coding tool where available.',
         MARGIN + 18,
@@ -474,8 +474,8 @@ function renderReport(doc, report, options) {
 
     // Cover footer
     doc.save();
-    doc.moveTo(MARGIN, PAGE.height - 43).lineTo(PAGE.width - MARGIN, PAGE.height - 43).lineWidth(0.6).strokeColor(COLORS.darkLine).stroke();
-    doc.font('Helvetica').fontSize(6.7).fillColor(COLORS.creamFaint);
+    doc.moveTo(MARGIN, PAGE.height - 43).lineTo(PAGE.width - MARGIN, PAGE.height - 43).lineWidth(0.6).strokeColor(COLORS.line).stroke();
+    doc.font('Helvetica').fontSize(6.7).fillColor(COLORS.muted);
     doc.text('© 2026 The Novita Group Pty Ltd - Generated by NLeaks.', MARGIN, PAGE.height - 32, { lineBreak: false });
     const right = 'Secrets are masked in this document.';
     const rw = doc.widthOfString(right);
