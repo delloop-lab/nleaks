@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "main": "server/index.js",
   "license": "PolyForm-Noncommercial-1.0.0",
   "author": "Lou Schillaci (The Novita Group Pty Ltd)",
   "repository": {
