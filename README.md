@@ -93,6 +93,7 @@ Copy `.env.example` to `.env` if you want to change the defaults. The server loa
 | `NLEAKS_DAILY_SCAN_LIMIT` | `0` (unlimited) | Global cap on new scans across all IPs per UTC day; excess requests get `503` with a friendly message. |
 | `NLEAKS_PIXEL` | on | Set to `0`/`false` to stop logging page views while still serving the 1×1 pixel image. |
 | `NLEAKS_VISIT_SALT` | `nleaks-visits-v1` | Secret salt for the pixel's IP hash. Set a private value in production so stored visitor hashes cannot be reversed from IPv4 addresses. |
+| `NLEAKS_STATS_TOKEN` | unset (disabled) | Secret bearer token for `/admin` and `GET /api/stats`. Set a long random value to view beta visit and scan totals in a browser; leave unset to disable the stats endpoint. |
 | `NLEAKS_ALLOW_PRIVATE` | `false` | **Local development/tests only.** Allows fetching `localhost` and private IPs. Never enable on a public deployment. |
 
 ## How it works
@@ -145,6 +146,7 @@ When a scan runs, NLeaks looks up the latest completed scan with the same target
 - Deliberately skipped or inaccessible checks are reported as **skipped** with a reason, and zero-finding scans that skipped checks are marked **CLEAR SO FAR** (never SHIP IT).
 - The **Copy redacted summary** action and `/api/scans/:id/summary` share only the verdict, severity counts, and coverage (`X/6`) — never the target URL, repo name, file paths, findings, or report ID.
 - **First-party visit pixel:** the app and the static waitlist page load a 1×1 GIF from `/api/pixel.gif`. It records the source (`app` or `waitlist`), a short page label (`home`, `scan`, `demo`, `waitlist`, or `other`), a timestamp, and an HMAC hash of the request IP. No raw IP addresses, cookies, or scan IDs are stored. View totals with `npm run stats`; disable recording with `NLEAKS_PIXEL=0`.
+- **Browser stats admin:** when `NLEAKS_STATS_TOKEN` is set, open `/admin` and enter the token to see aggregate page views, approximate unique visitors by source/page, and scan counts by status. The token is stored only in that browser tab's session and sent as a Bearer token to `GET /api/stats`; token-in-query URLs are rejected. Aggregate only — no targets, IPs, or report data.
 
 ## API
 

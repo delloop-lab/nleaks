@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import multer from 'multer';
 import { openDatabase } from './db.js';
+import { ADMIN_PAGE_HTML, ADMIN_PAGE_JS } from './admin-page.js';
 import { buildDemoReport } from './demo.js';
 import { reportToMarkdown, reportToSummary } from './markdown.js';
 import { reportToPdf } from './pdf.js';
@@ -45,9 +46,22 @@ const PIXEL_HEADERS = {
   Pragma: 'no-cache',
   Expires: '0',
 };
+const STATS_TOKEN = String(process.env.NLEAKS_STATS_TOKEN ?? '').trim();
 
 function visitHash(ip) {
   return crypto.createHmac('sha256', VISIT_HASH_SALT).update(String(ip || 'unknown')).digest('hex').slice(0, 16);
+}
+
+function statsTokenMatches(candidate) {
+  if (!STATS_TOKEN || typeof candidate !== 'string' || !candidate) return false;
+  const expected = Buffer.from(STATS_TOKEN);
+  const supplied = Buffer.from(candidate);
+  return supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
+}
+
+function bearerToken(req) {
+  const match = /^Bearer\s+(.+)$/i.exec(String(req.get('authorization') ?? '').trim());
+  return match ? match[1].trim() : '';
 }
 
 function startOfUtcDayIso(now = new Date()) {
@@ -281,6 +295,22 @@ api.get('/pixel.gif', (req, res) => {
   res.end(PIXEL_GIF);
 });
 
+api.get('/stats', (req, res) => {
+  if (!STATS_TOKEN) {
+    return res.status(503).json({ error: 'Visit statistics are not enabled. Set NLEAKS_STATS_TOKEN on the server.' });
+  }
+  if (!statsTokenMatches(bearerToken(req))) {
+    res.setHeader('WWW-Authenticate', 'Bearer realm="nleaks-stats"');
+    return res.status(401).json({ error: 'Enter the stats token to view visits and scans.' });
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    generatedAt: new Date().toISOString(),
+    visits: db.pageViewStats(),
+    scans: db.scanStats(),
+  });
+});
+
 api.post('/scans', scanLimiter, (req, res, next) => {
   try {
     const parsed = classifyTarget(req.body?.target);
@@ -483,6 +513,16 @@ api.use((req, res) => {
 });
 
 app.use('/api', api);
+
+app.get('/admin', (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
+  res.type('html').send(ADMIN_PAGE_HTML);
+});
+
+app.get('/admin.js', (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
+  res.type('application/javascript; charset=utf-8').send(ADMIN_PAGE_JS);
+});
 
 // ---------------------------------------------------------------------------
 // Static frontend (built with Vite) + SPA fallback

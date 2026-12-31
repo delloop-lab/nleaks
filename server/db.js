@@ -134,6 +134,13 @@ export function openDatabase(dbPath = process.env.NLEAKS_DB_PATH || DEFAULT_DB_P
       GROUP BY source, page
       ORDER BY source, page
     `),
+    scanTotals: db.prepare('SELECT COUNT(*) AS total FROM scans'),
+    scansByStatus: db.prepare(`
+      SELECT status, COUNT(*) AS count
+      FROM scans
+      GROUP BY status
+      ORDER BY status
+    `),
   };
 
   return {
@@ -209,6 +216,16 @@ export function openDatabase(dbPath = process.env.NLEAKS_DB_PATH || DEFAULT_DB_P
           page: row.page,
           views: Number(row.views ?? 0),
           uniqueVisitors: Number(row.unique_visitors ?? 0),
+        })),
+      };
+    },
+    scanStats() {
+      const totals = stmt.scanTotals.get();
+      return {
+        total: Number(totals?.total ?? 0),
+        byStatus: stmt.scansByStatus.all().map((row) => ({
+          status: row.status,
+          count: Number(row.count ?? 0),
         })),
       };
     },
