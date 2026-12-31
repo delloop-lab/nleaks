@@ -38,6 +38,7 @@ Accepted inputs are classified automatically: a GitHub URL becomes a repo scan; 
 - **Nothing is executed.** Repository files are read in memory as text or artifacts; no code, install scripts, or archives inside the repo are run.
 - **Secrets stay masked.** Raw secret values are never written to reports or stored in the database. Evidence shows a short prefix/suffix (for example `sk_liv••••••••••cdef`), a key name, or a masked value. Live findings never include actual API response values.
 - **Private by link.** A scan has a 96-bit random ID and is readable only at `/api/scans/:id`, `/export.md`, `/export.pdf`, or the redacted `/summary`. `/summary` exposes only the verdict, severity counts, and coverage (`X/6`) - never the target, repo name, paths, findings, or report ID.
+- **First-party visit pixel.** The app and static waitlist page load `/api/pixel.gif`, which returns a non-cached 1×1 GIF and records one row in `page_views` (source `app`/`waitlist`/`other`, page label, timestamp, and an HMAC hash of the request IP salted with `NLEAKS_VISIT_SALT`). Raw IPs, cookies, and scan IDs are never stored. Set `NLEAKS_PIXEL=0` to stop recording while still serving the pixel; `npm run stats` shows visit and scan totals.
 
 ---
 
@@ -346,7 +347,7 @@ The `/demo` report is a hand-written sample normalized through the same pipeline
 
 Errors are JSON `{ "error": "plain-English message" }` with `400`, `404`, `429` (with `Retry-After`), or `503` (queue full). The frontend polls each scan every ~650 ms.
 
-Configuration: `PORT` (3000), `HOST` (0.0.0.0), `NLEAKS_DB_PATH` (`./data/nleaks.db`), `NLEAKS_CONCURRENCY` (2, queue max 40), `NLEAKS_RATE_MAX` (20 per IP), `NLEAKS_RATE_WINDOW_MS` (600000, min 10000), `NLEAKS_TRUST_PROXY` (unset/`false`; set `1` only behind one reverse proxy), `NLEAKS_MAX_PENDING_UPLOAD_MB` (220, cap on queued zip bytes in memory), `NLEAKS_BETA_MODE` (off; accepts `1`/`true`/`yes`/`on` and rejects GitHub repo + `.zip` scans with `403` while keeping live URL scans), `NLEAKS_DAILY_SCAN_LIMIT` (0 = unlimited; global daily cap across all IPs per UTC day, excess gets `503`), `NLEAKS_ALLOW_PRIVATE` (false). Responses also send `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` headers.
+Configuration: `PORT` (3000), `HOST` (0.0.0.0), `NLEAKS_DB_PATH` (`./data/nleaks.db`), `NLEAKS_CONCURRENCY` (2, queue max 40), `NLEAKS_RATE_MAX` (20 per IP), `NLEAKS_RATE_WINDOW_MS` (600000, min 10000), `NLEAKS_TRUST_PROXY` (unset/`false`; set `1` only behind one reverse proxy), `NLEAKS_MAX_PENDING_UPLOAD_MB` (220, cap on queued zip bytes in memory), `NLEAKS_BETA_MODE` (off; accepts `1`/`true`/`yes`/`on` and rejects GitHub repo + `.zip` scans with `403` while keeping live URL scans), `NLEAKS_DAILY_SCAN_LIMIT` (0 = unlimited; global daily cap across all IPs per UTC day, excess gets `503`), `NLEAKS_PIXEL` (on; set `0`/`false` to stop recording visit-pixel rows), `NLEAKS_VISIT_SALT` (`nleaks-visits-v1`; secret salt for the IP hash), `NLEAKS_ALLOW_PRIVATE` (false). Responses also send `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` headers.
 
 ---
 

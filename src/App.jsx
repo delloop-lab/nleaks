@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import SiteHeader from './components/SiteHeader.jsx';
 import SiteFooter from './components/SiteFooter.jsx';
+import VisitPixel from './components/VisitPixel.jsx';
 import Landing from './pages/Landing.jsx';
 import ScanPage from './pages/ScanPage.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -30,6 +31,7 @@ export default function App() {
   return (
     <div className="app">
       <ScrollManager />
+      <VisitPixel />
       <SiteHeader />
       <Routes>
         <Route path="/" element={<Landing />} />

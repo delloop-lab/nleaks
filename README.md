@@ -73,6 +73,7 @@ Other scripts:
 | `npm run build` | Build the frontend into `dist/` |
 | `npm start` | Serve the API + built frontend from one process |
 | `npm test` | Run the full test suite (`node --test`) |
+| `npm run stats` | Print page-view totals (by source/page) and scan counts from the SQLite database |
 
 ## Configuration
 
@@ -90,6 +91,8 @@ Copy `.env.example` to `.env` if you want to change the defaults. The server loa
 | `NLEAKS_MAX_PENDING_UPLOAD_MB` | `220` | Maximum total size of `.zip` uploads waiting in memory in the queue; excess uploads get `503` until space opens. |
 | `NLEAKS_BETA_MODE` | off | When `1`/`true`, rejects GitHub repo scans and `.zip` uploads with `403` and a plain-English message, leaving live URL scans only. Turn off on a larger server. |
 | `NLEAKS_DAILY_SCAN_LIMIT` | `0` (unlimited) | Global cap on new scans across all IPs per UTC day; excess requests get `503` with a friendly message. |
+| `NLEAKS_PIXEL` | on | Set to `0`/`false` to stop logging page views while still serving the 1×1 pixel image. |
+| `NLEAKS_VISIT_SALT` | `nleaks-visits-v1` | Secret salt for the pixel's IP hash. Set a private value in production so stored visitor hashes cannot be reversed from IPv4 addresses. |
 | `NLEAKS_ALLOW_PRIVATE` | `false` | **Local development/tests only.** Allows fetching `localhost` and private IPs. Never enable on a public deployment. |
 
 ## How it works
@@ -141,6 +144,7 @@ When a scan runs, NLeaks looks up the latest completed scan with the same target
 - Reports are only reachable at `/api/scans/:id` with a 96-bit random ID (`/^[A-Za-z0-9_-]{8,40}$/`).
 - Deliberately skipped or inaccessible checks are reported as **skipped** with a reason, and zero-finding scans that skipped checks are marked **CLEAR SO FAR** (never SHIP IT).
 - The **Copy redacted summary** action and `/api/scans/:id/summary` share only the verdict, severity counts, and coverage (`X/6`) — never the target URL, repo name, file paths, findings, or report ID.
+- **First-party visit pixel:** the app and the static waitlist page load a 1×1 GIF from `/api/pixel.gif`. It records the source (`app` or `waitlist`), a short page label (`home`, `scan`, `demo`, `waitlist`, or `other`), a timestamp, and an HMAC hash of the request IP. No raw IP addresses, cookies, or scan IDs are stored. View totals with `npm run stats`; disable recording with `NLEAKS_PIXEL=0`.
 
 ## API
 
@@ -269,6 +273,8 @@ src/
   components/       Scanner, ReportView, FindingCard, CodePanel, SpecimenCard, …
   styles/           base, landing, report, scan CSS
   lib/              API client, formatting helpers, inline markdown
+scripts/
+  stats.js          Print visit and scan totals from SQLite (npm run stats)
 tests/              node:test suites
 public/             Logos (favico.png, logo.png, long_logo.png)
 NLEAKS.md           Complete standalone guide to what NLeaks does

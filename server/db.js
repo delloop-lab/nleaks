@@ -42,6 +42,16 @@ export function openDatabase(dbPath = process.env.NLEAKS_DB_PATH || DEFAULT_DB_P
     db.exec('ALTER TABLE scans ADD COLUMN project_key TEXT');
   }
   db.exec('CREATE INDEX IF NOT EXISTS idx_scans_project_key ON scans(project_key, kind, status)');
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS page_views (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      source TEXT NOT NULL,
+      page TEXT NOT NULL,
+      visitor_hash TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_page_views_created_at ON page_views(created_at);
+  `);
 
   const MAX_EVENTS = 300;
   const clampPercent = (value) => Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
@@ -110,6 +120,20 @@ export function openDatabase(dbPath = process.env.NLEAKS_DB_PATH || DEFAULT_DB_P
         created_at = excluded.created_at, completed_at = excluded.completed_at, duration_ms = excluded.duration_ms,
         project_key = excluded.project_key
     `),
+    insertPageView: db.prepare(`
+      INSERT INTO page_views (source, page, visitor_hash, created_at)
+      VALUES (?, ?, ?, ?)
+    `),
+    pageViewTotals: db.prepare(`
+      SELECT COUNT(*) AS views, COUNT(DISTINCT visitor_hash) AS unique_visitors
+      FROM page_views
+    `),
+    pageViewsBySource: db.prepare(`
+      SELECT source, page, COUNT(*) AS views, COUNT(DISTINCT visitor_hash) AS unique_visitors
+      FROM page_views
+      GROUP BY source, page
+      ORDER BY source, page
+    `),
   };
 
   return {
@@ -171,6 +195,22 @@ export function openDatabase(dbPath = process.env.NLEAKS_DB_PATH || DEFAULT_DB_P
         durationMs,
         report?.meta?.projectKey ?? null,
       );
+    },
+    recordPageView({ source, page, visitorHash = null, createdAt = new Date().toISOString() }) {
+      stmt.insertPageView.run(source, page, visitorHash, createdAt);
+    },
+    pageViewStats() {
+      const totals = stmt.pageViewTotals.get();
+      return {
+        views: Number(totals?.views ?? 0),
+        uniqueVisitors: Number(totals?.unique_visitors ?? 0),
+        bySource: stmt.pageViewsBySource.all().map((row) => ({
+          source: row.source,
+          page: row.page,
+          views: Number(row.views ?? 0),
+          uniqueVisitors: Number(row.unique_visitors ?? 0),
+        })),
+      };
     },
     close() {
       db.close();

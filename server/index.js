@@ -33,6 +33,22 @@ const DAILY_SCAN_LIMIT = Math.max(0, Math.floor(Number(process.env.NLEAKS_DAILY_
 const BETA_REPO_MESSAGE = 'The hosted beta supports live URL scans only. GitHub repo and .zip scans are available when you self-host NLeaks, or when the full hosted version opens.';
 const BETA_UPLOAD_MESSAGE = 'The hosted beta supports live URL scans only. .zip uploads are available when you self-host NLeaks, or when the full hosted version opens.';
 const DAILY_LIMIT_MESSAGE = 'The hosted beta has reached its scan limit for today. Try again tomorrow, or self-host NLeaks for unlimited scans.';
+const PIXEL_GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+const VISIT_HASH_SALT = process.env.NLEAKS_VISIT_SALT || 'nleaks-visits-v1';
+const PIXEL_ENABLED = !/^(0|false|off|no)$/i.test(String(process.env.NLEAKS_PIXEL ?? '').trim());
+const PIXEL_SOURCES = new Set(['app', 'waitlist']);
+const PIXEL_PAGES = new Set(['home', 'scan', 'demo', 'waitlist', 'other']);
+const PIXEL_HEADERS = {
+  'Content-Type': 'image/gif',
+  'Content-Length': String(PIXEL_GIF.length),
+  'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+  Pragma: 'no-cache',
+  Expires: '0',
+};
+
+function visitHash(ip) {
+  return crypto.createHmac('sha256', VISIT_HASH_SALT).update(String(ip || 'unknown')).digest('hex').slice(0, 16);
+}
 
 function startOfUtcDayIso(now = new Date()) {
   const start = new Date(now);
@@ -242,6 +258,27 @@ api.use(express.json({ limit: '16kb' }));
 
 api.get('/health', (req, res) => {
   res.json({ ok: true, name: 'nleaks', active, queued: queue.length });
+});
+
+api.get('/pixel.gif', (req, res) => {
+  if (PIXEL_ENABLED) {
+    try {
+      const rawSource = String(req.query.source ?? '').trim().toLowerCase();
+      const rawPage = String(req.query.page ?? '').trim().toLowerCase();
+      const source = PIXEL_SOURCES.has(rawSource) ? rawSource : 'other';
+      const page = PIXEL_PAGES.has(rawPage) ? rawPage : 'other';
+      db.recordPageView({
+        source,
+        page,
+        visitorHash: visitHash(req.ip || req.socket?.remoteAddress || 'unknown'),
+      });
+    } catch (error) {
+      // A visit counter must never stop a page from loading.
+      console.error('[nleaks] visit pixel failed to record:', error);
+    }
+  }
+  res.writeHead(200, PIXEL_HEADERS);
+  res.end(PIXEL_GIF);
 });
 
 api.post('/scans', scanLimiter, (req, res, next) => {
