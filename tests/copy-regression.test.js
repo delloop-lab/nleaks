@@ -34,7 +34,7 @@ const MARKETING_FILES = [
   'NLEAKS.md',
 ];
 
-const COPY_FILES_WITH_CONTACT = [
+const WAITLIST_COPY_FILES = [
   'src/pages/Landing.jsx',
   'waitlist/index.html',
   'README.md',
@@ -70,14 +70,14 @@ test('marketing and docs keep positioning, safety, availability, and contact cop
   }
 });
 
-test('marketing and docs include the direct email invite line and Fix Prompt caveat', () => {
-  for (const file of COPY_FILES_WITH_CONTACT) {
-    const copy = plainCopy(read(file));
+test('beta invites point to the waitlist, not email, and Fix Prompt caveat stays', () => {
+  for (const file of WAITLIST_COPY_FILES) {
+    const raw = read(file);
+    const copy = plainCopy(raw);
 
-    assert.ok(
-      copy.includes('Prefer email? Want an early hosted-beta invite? Write to lou@novitagroup.com.'),
-      `${file} should include the exact beta invite line`,
-    );
+    assert.ok(raw.includes('https://tally.so/r/Z9l96v'), `${file} should link to the hosted beta waitlist`);
+    assert.doesNotMatch(copy, /prefer email/i, `${file} should not invite beta requests by email`);
+    assert.doesNotMatch(copy, /early hosted-beta invite/i, `${file} should not promise email beta invites`);
     assert.match(copy, /starting point/i, `${file} should describe the Fix Prompt as a starting point`);
     assert.match(copy, /review/i, `${file} should say the Fix Prompt needs review`);
     assert.match(copy, /\btests?\b/i, `${file} should say the Fix Prompt needs tests`);

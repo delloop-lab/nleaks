@@ -229,10 +229,6 @@ function Hero() {
             {' '}or{' '}
             <a href="https://github.com/delloop-lab/nleaks/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer">get v0.1.0 on GitHub</a>.
           </p>
-          <p className="hero-contact">
-            Prefer email? Want an early hosted-beta invite? Write to{' '}
-            <a href="mailto:lou@novitagroup.com">lou@novitagroup.com</a>.
-          </p>
           <div id="scan" className="scan-anchor">
             <Scanner />
           </div>

@@ -61,25 +61,18 @@
   color: var(--ink-2);
 }
 
-.hero-status,
-.hero-contact {
-  margin: 0 0 8px;
+.hero-status {
+  margin: 0 0 26px;
   max-width: 52ch;
   font-size: 13.5px;
   line-height: 1.55;
   color: var(--ink-2);
 }
 
-.hero-status a,
-.hero-contact a {
+.hero-status a {
   color: var(--teal-deep);
   font-weight: 600;
   text-underline-offset: 2px;
-}
-
-.hero-contact {
-  margin-bottom: 26px;
-  color: var(--muted);
 }
 
 .scan-anchor {

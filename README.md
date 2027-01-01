@@ -14,8 +14,6 @@
 NLeaks is a dead-simple pre-launch security and hygiene auditor for solo builders and small teams. Point it at a live URL, a public GitHub repo, or upload a `.zip` of your code, and it runs five security checks plus one database-hygiene check for missing indexes. Missing indexes is not a leak or security issue. Every finding is explained in plain English with evidence and a suggested fix.
 
 > **Hosted beta coming soon.** The hosted version isn’t live yet: [join the waitlist](https://tally.so/r/Z9l96v) for early access. Prefer to run it yourself? The self-hosted **v0.1.0** release is available now.
->
-> Prefer email? Want an early hosted-beta invite? Write to [lou@novitagroup.com](mailto:lou@novitagroup.com).
 
 ## Validation baseline
 

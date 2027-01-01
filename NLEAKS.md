@@ -15,7 +15,7 @@ Every finding explains **what** was found, **why** it matters, **how** to fix it
 
 There is no signup, no install, and no SDK. Reports are stored behind unguessable IDs. Missing-index findings are labeled **Hygiene** in report cards, PDF export, and Markdown export.
 
-**Availability:** Self-hosted v0.1.0 is available now. The hosted beta is coming soon, and the [hosted beta waitlist](https://tally.so/r/Z9l96v) is open. Prefer email? Want an early hosted-beta invite? Write to [lou@novitagroup.com](mailto:lou@novitagroup.com).
+**Availability:** Self-hosted v0.1.0 is available now. The hosted beta is coming soon, and the [hosted beta waitlist](https://tally.so/r/Z9l96v) is open.
 
 **Read-only, not a penetration test:** Live checks send `GET`, `HEAD`, and `OPTIONS` only. NLeaks never logs in, submits forms, or attempts to exploit findings.
 
