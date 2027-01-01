@@ -11,7 +11,7 @@ NLeaks is a pre-launch security and hygiene auditor for small teams and solo bui
 | 05 | **Missing indexes (Hygiene)** | Repo only | Database hygiene, not a leak or security issue: foreign keys without covering indexes. |
 | 06 | **Forms, webhooks & email** | Live + Repo | Forms that fail silently, dead targets, webhook spoofing/replay, and email DNS. |
 
-Every finding explains **what** was found, **why** it matters, **how** to fix it (with code), its **evidence** and **confidence**, and adds a plain-English **severity note**, **blast radius**, **3-step playbook**, and a tightly scoped **Fix Prompt** you can paste into Cursor, Claude Code, or OpenCode. A Fix Prompt is a scoped starting point that needs review and tests, not an automatic or guaranteed fix.
+Every finding explains **what** was found, **why** it matters, **how** to fix it (with code), its **evidence** and **confidence**, and adds a plain-English **severity note**, **blast radius**, **3-step playbook**, and a tightly scoped **Fix Prompt** you can paste into Cursor, Claude Code, or OpenCode. A Fix Prompt is a scoped starting point that needs review and tests, not an automatic or guaranteed fix. For complex or security-sensitive issues, a trained professional will usually do a better job.
 
 There is no signup, no install, and no SDK. Reports are stored behind unguessable IDs. Missing-index findings are labeled **Hygiene** in report cards, PDF export, and Markdown export.
 
@@ -245,7 +245,7 @@ Every finding (new or legacy) contains:
 | `severityNote` | One-sentence plain-English meaning of the severity, e.g. “Critical, someone can take over data, money, or accounts without special access.” |
 | `blastRadius` | Plain-English description of who is affected and how far the damage spreads. Each finding supplies its own; legacy findings get category/severity defaults. |
 | `playbook` | Exactly three concise remediation steps. |
-| `fixPrompt` | A tightly scoped starting point for Cursor, Claude Code, or OpenCode that needs review and tests. It names this one finding, its severity, its location (`file:line`), one change, one guardrail, and one verification step, says not to refactor unrelated code, and always ends with: `Before editing, confirm you will not modify unrelated routes, auth middleware, database migrations, or existing tests.` It is not an automatic or guaranteed fix. |
+| `fixPrompt` | A tightly scoped starting point for Cursor, Claude Code, or OpenCode that needs review and tests. It names this one finding, its severity, its location (`file:line`), one change, one guardrail, and one verification step, says not to refactor unrelated code, and always ends with: `Before editing, confirm you will not modify unrelated routes, auth middleware, database migrations, or existing tests.` It is not an automatic or guaranteed fix; for complex or security-sensitive issues, a trained professional will usually do a better job. |
 | `fingerprint` | 16-hex hash of `category + title + evidence file path` (line numbers ignored) used to compare scans. |
 | `comparison` | Optional `"new"` or `"existing"`, present only when a previous completed scan exists. |
 
@@ -319,7 +319,7 @@ Severities:
 }
 ```
 
-The report is available as JSON at `GET /api/scans/:id`, as a polished PDF handoff at `GET /api/scans/:id/export.pdf`, as Markdown at `GET /api/scans/:id/export.md`, or as a redacted shareable summary at `GET /api/scans/:id/summary` (verdict, severity counts, and coverage only, no target, paths, findings, or report ID). The PDF is written in plain English for a developer or AI coding tool and includes the verdict, top priorities, coverage, every issue and fix with masked evidence, suggested code, 3-step playbooks, and scoped AI fix prompts that need review and tests. Missing-index findings are labeled Hygiene. Markdown includes coverage, skipped/partial categories, the comparison summary and archive-rename warning, severity notes, blast radius, 3-step playbooks, Fix Prompts with a review-and-test caveat, Hygiene labels, and `· NEW` markers.
+The report is available as JSON at `GET /api/scans/:id`, as a polished PDF handoff at `GET /api/scans/:id/export.pdf`, as Markdown at `GET /api/scans/:id/export.md`, or as a redacted shareable summary at `GET /api/scans/:id/summary` (verdict, severity counts, and coverage only, no target, paths, findings, or report ID). The PDF is written in plain English for a developer or AI coding tool and includes the verdict, top priorities, coverage, every issue and fix with masked evidence, suggested code, 3-step playbooks, and scoped AI fix prompts that need review and tests; for complex or security-sensitive issues, a trained professional will usually do a better job. Missing-index findings are labeled Hygiene. Markdown includes coverage, skipped/partial categories, the comparison summary and archive-rename warning, severity notes, blast radius, 3-step playbooks, Fix Prompts with a review-and-test caveat, Hygiene labels, and `· NEW` markers.
 
 The `/demo` report is a hand-written sample normalized through the same pipeline so it displays all current fields and UI. It also includes a fictional previous scan so the comparison banner (`new` / `still open` / `resolved`) and `New since last scan` / `Seen in last scan` chips are visible without running a scan.
 
@@ -330,8 +330,8 @@ The `/demo` report is a hand-written sample normalized through the same pipeline
 - **Landing page:** the five security checks plus one database-hygiene check, live vs repo scope, safety points, availability status, and honest limits.
 - **Scan page:** live progress events while a scan runs.
 - **Report view:** verdict banner, partial-coverage banner when categories were skipped or only partly checked, optional comparison banner (including renamed-archive warning), per-category statuses/checklists, finding cards, and a **Copy redacted summary** action.
-- **Finding card:** severity, confidence, new/existing chip, Hygiene label for missing-index findings, what/why/fix, code panel, severity note, blast radius, 3-step playbook, and a copyable Fix Prompt with a review-and-test caveat.
-- **PDF handoff:** polished plain-English document for a developer or AI coding tool, with the verdict, top priorities, every issue and fix, masked evidence, suggested code, Hygiene labels, and scoped AI prompts that need review and tests.
+- **Finding card:** severity, confidence, new/existing chip, Hygiene label for missing-index findings, what/why/fix, code panel, severity note, blast radius, 3-step playbook, and a copyable Fix Prompt with a review-and-test caveat noting that a trained professional will usually do a better job on complex or security-sensitive issues.
+- **PDF handoff:** polished plain-English document for a developer or AI coding tool, with the verdict, top priorities, every issue and fix, masked evidence, suggested code, Hygiene labels, and scoped AI prompts that need review and tests; for complex or security-sensitive issues, a trained professional will usually do a better job.
 - **Markdown export:** self-contained text report for sharing or pasting into an issue.
 - **Redacted summary:** one-click copy (or `/api/scans/:id/summary`) of the verdict, severity counts, and coverage `X/6` with no target, paths, findings, or report ID.
 

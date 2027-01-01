@@ -155,7 +155,7 @@ export function reportToMarkdown(report, options = {}) {
       }
       if (finding.fixPrompt) {
         push('Fix Prompt (paste into Cursor, Claude Code, or OpenCode):', '', fence(finding.fixPrompt, 'text'), '');
-        push('_Scoped starting point, not an automatic fix. Review the diff and run your tests._', '');
+        push('_Scoped starting point, not an automatic fix. A trained professional will usually do a better job on complex or security-sensitive issues. Review the diff and run your tests._', '');
       }
       if (finding.evidence) {
         const location = finding.evidence.line

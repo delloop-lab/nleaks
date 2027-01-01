@@ -597,7 +597,7 @@ function renderReport(doc, report, options) {
       },
       {
         title: 'Or paste each fix prompt into your AI coder.',
-        body: 'Open the issue, copy the "AI fix prompt" block, and give it to Cursor, Claude Code, OpenCode, or a similar tool. Treat it as a scoped starting point, not an automatic fix, review the diff and run your tests.',
+        body: 'Open the issue, copy the "AI fix prompt" block, and give it to Cursor, Claude Code, OpenCode, or a similar tool. Treat it as a scoped starting point, not an automatic fix. A trained professional will usually do a better job on complex or security-sensitive issues. Review the diff and run your tests.',
       },
       {
         title: 'Re-run NLeaks after the fixes.',
@@ -1019,7 +1019,7 @@ function renderReport(doc, report, options) {
     if (finding.fixPrompt) {
       blocks.push(...codeBlocks({
         label: 'AI fix prompt, scoped starting point',
-        sublabel: 'Paste into Cursor, Claude Code, OpenCode, or another AI coding tool. Starting point only: review the diff and run your tests.',
+        sublabel: 'Paste into Cursor, Claude Code, OpenCode, or another AI coding tool. Starting point only: a trained professional will usually do a better job on complex or security-sensitive issues. Review the diff and run your tests.',
         code: finding.fixPrompt,
         gapBefore: 10,
       }));
@@ -1194,7 +1194,7 @@ function renderReport(doc, report, options) {
     let title = drawSectionTitle(heading, CONTENT_TOP + 15, 26);
     doc.y = title.y + 8;
     const intro = total > 0
-      ? 'Each issue below is written in plain English first, followed by the technical detail, a suggested code fix, and a scoped AI fix prompt where available. A prompt is a starting point, not an automatic fix, so review the diff and run your tests.'
+      ? 'Each issue below is written in plain English first, followed by the technical detail, a suggested code fix, and a scoped AI fix prompt where available. A prompt is a starting point, not an automatic fix. A trained professional will usually do a better job on complex or security-sensitive issues, so review the diff and run your tests.'
       : 'The findings section is empty because this scan did not find any issues in the checks that ran.';
     const introH = measure(intro, { font: 'Helvetica', size: 9.2, width: CONTENT_W, lineGap: 2.4 });
     drawText(intro, MARGIN, doc.y, { font: 'Helvetica', size: 9.2, color: COLORS.ink2, width: CONTENT_W, lineGap: 2.4 });

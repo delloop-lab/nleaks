@@ -86,6 +86,16 @@ test('beta invites point to the waitlist, not email, and Fix Prompt caveat stays
       /not (?:an? )?(?:automatic|guaranteed)|not a guarantee/i,
       `${file} should not promise an automatic or guaranteed fix`,
     );
+    assert.match(
+      copy,
+      /trained professional[^.]{0,60}better job/i,
+      `${file} should say a trained professional will do a better job on complex issues`,
+    );
+    assert.match(
+      copy,
+      /complex or security-sensitive issues/i,
+      `${file} should say when a trained professional is the better choice`,
+    );
   }
 });
 
@@ -94,7 +104,11 @@ test('Markdown export labels database findings as Hygiene and preserves existing
 
   assert.ok(markdown.includes('**Hygiene check, not a leak or security issue.**'));
   assert.ok(markdown.includes('**Hygiene:** Database hygiene, not a leak or security issue.'));
-  assert.ok(markdown.includes('_Scoped starting point, not an automatic fix. Review the diff and run your tests._'));
+  assert.ok(
+    markdown.includes(
+      '_Scoped starting point, not an automatic fix. A trained professional will usually do a better job on complex or security-sensitive issues. Review the diff and run your tests._',
+    ),
+  );
   assert.ok(markdown.includes('- Missing indexes is a database-hygiene check, not a leak or security issue.'));
   assert.match(markdown, /It only makes read-only requests: GET, HEAD, and OPTIONS\.[\s\S]*It is not a penetration test/);
 
@@ -111,6 +125,7 @@ test('report UI and PDF source retain Hygiene labels and Fix Prompt caveats', ()
   assert.match(findingCard, /className="hygiene-chip"/);
   assert.match(findingCard, /Fix Prompt · scoped starting point, review and test/);
   assert.match(findingCard, /Starting point only, not an automatic fix/);
+  assert.match(findingCard, /trained professional will usually do a better job on complex or security-sensitive issues/);
 
   const reportView = read('src/components/ReportView.jsx');
   assert.match(reportView, /className="hygiene-chip"/);
@@ -129,6 +144,7 @@ test('report UI and PDF source retain Hygiene labels and Fix Prompt caveats', ()
   assert.match(pdfSource, /Hygiene check, not a leak or security issue\./);
   assert.match(pdfSource, /Missing indexes is a database-hygiene check, not a leak or security issue\./);
   assert.match(pdfSource, /AI fix prompt, scoped starting point/);
+  assert.match(pdfSource, /trained professional will usually do a better job on complex or security-sensitive issues/);
   assert.match(pdfSource, /review the diff and run your tests/);
   assert.match(pdfSource, /not a penetration test/);
 });

@@ -124,7 +124,7 @@ export default function FindingCard({ finding, category }) {
               />
               <p className="prompt-caveat">
                 <Info size={14} aria-hidden="true" />
-                <span>Starting point only, not an automatic fix. Review the diff and run your tests before shipping.</span>
+                <span>Starting point only, not an automatic fix. A trained professional will usually do a better job on complex or security-sensitive issues. Review the diff and run your tests before shipping.</span>
               </p>
             </>
           ) : null}

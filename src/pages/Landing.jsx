@@ -381,8 +381,9 @@ function AnatomySection() {
                 <h3>Fix it in 3 steps, with a starting prompt for your AI editor</h3>
                 <p>
                   A short playbook, a code snippet for your stack, and a scoped Fix Prompt for Cursor, Claude Code, or
-                  OpenCode. The prompt is a starting point, not a guarantee: review the diff and test it, because the
-                  same agent that wrote the bug can repeat it.
+                  OpenCode. The prompt is a starting point, not a guarantee: a trained professional will usually do a
+                  better job on complex or security-sensitive issues. Review the diff and test it, because the same
+                  agent that wrote the bug can repeat it.
                 </p>
               </div>
             </li>
