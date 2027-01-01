@@ -189,7 +189,7 @@ const LIMITS = [
   },
   {
     title: 'Some sites block robots.',
-    text: 'If NLeaks can’t load your pages, the report says the check didn’t run instead of pretending it passed.',
+    text: 'If NLeaks can’t load your pages, the report says the check didn’t run.',
   },
 ];
 
