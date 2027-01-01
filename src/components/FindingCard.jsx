@@ -14,6 +14,7 @@ const CONFIDENCE_NOTE = {
  */
 export default function FindingCard({ finding, category }) {
   const severity = finding.severity || 'low';
+  const isHygiene = finding.category === 'database' || category?.id === 'database';
   const confidence = finding.confidence;
   const evidence = finding.evidence;
   const extraLocations = evidence?.additionalLocations ?? [];
@@ -29,6 +30,9 @@ export default function FindingCard({ finding, category }) {
         <div className="finding-top">
           <span className={`sev-chip sev-${severity}`}>{SEVERITY_LABEL[severity] ?? severity}</span>
           {category ? <span className="finding-cat">{category.number} · {category.name}</span> : null}
+          {isHygiene ? (
+            <span className="hygiene-chip" title="Database hygiene, not a leak or security issue">Hygiene</span>
+          ) : null}
           {comparison === 'new' ? <span className="compare-chip is-new">New since last scan</span> : null}
           {comparison === 'existing' ? <span className="compare-chip">Seen in last scan</span> : null}
           {confidence && confidence !== 'high' ? (
@@ -110,13 +114,19 @@ export default function FindingCard({ finding, category }) {
             />
           ) : null}
           {finding.fixPrompt ? (
-            <CodePanel
-              className="prompt-panel"
-              icon={Sparkles}
-              label="Fix Prompt · paste into Cursor, Claude Code, or OpenCode"
-              code={finding.fixPrompt}
-              copyLabel="Copy Fix Prompt"
-            />
+            <>
+              <CodePanel
+                className="prompt-panel"
+                icon={Sparkles}
+                label="Fix Prompt · scoped starting point, review and test"
+                code={finding.fixPrompt}
+                copyLabel="Copy Fix Prompt"
+              />
+              <p className="prompt-caveat">
+                <Info size={14} aria-hidden="true" />
+                <span>Starting point only, not an automatic fix. Review the diff and run your tests before shipping.</span>
+              </p>
+            </>
           ) : null}
         </div>
 

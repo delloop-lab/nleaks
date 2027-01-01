@@ -4,7 +4,7 @@ export const ADMIN_PAGE_HTML = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>NLeaks — Beta stats</title>
+<title>NLeaks, Beta stats</title>
 <style>
   :root {
     color-scheme: dark;

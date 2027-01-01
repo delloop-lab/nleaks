@@ -223,13 +223,13 @@ export default function ScanPage({ demo = false }) {
 
   useEffect(() => {
     if (phase === 'loading' || phase === 'pending') {
-      document.title = 'Auditing… — NLeaks';
+      document.title = 'Auditing… · NLeaks';
     } else if (phase === 'finishing') {
-      document.title = 'Audit complete — NLeaks';
+      document.title = 'Audit complete · NLeaks';
     } else if (phase === 'missing') {
-      document.title = 'Report not found — NLeaks';
+      document.title = 'Report not found · NLeaks';
     } else if (phase === 'failed' || phase === 'offline') {
-      document.title = 'Scan unavailable — NLeaks';
+      document.title = 'Scan unavailable · NLeaks';
     }
   }, [phase]);
 
@@ -265,7 +265,7 @@ export default function ScanPage({ demo = false }) {
         )}
       >
         <p>
-          The link may be mistyped, or that scan never started. Reports live on this server behind their private link —
+          The link may be mistyped, or that scan never started. Reports live on this server behind their private link,
           if you scanned on a different machine, you’ll need to run it again here.
         </p>
       </StatePage>
@@ -307,7 +307,7 @@ export default function ScanPage({ demo = false }) {
     >
       <p>{displayError}</p>
       <p className="state-tip">
-        If the site blocks automated visitors, upload a <strong>.zip</strong> of your repo instead — that scan reads your
+        If the site blocks automated visitors, upload a <strong>.zip</strong> of your repo instead, that scan reads your
         code directly and checks more.
       </p>
     </StatePage>
@@ -380,10 +380,10 @@ function ScanProgress({
           <p className="scan-sub" aria-live="polite">
             {finishing
               ? (needsAttention
-                ? `The live log is done — ${totalFindings} ${totalFindings === 1 ? 'issue needs' : 'issues need'} your attention before launch.`
-                : 'The live log is done — these checks came back clean.')
+                ? `The live log is done, ${totalFindings} ${totalFindings === 1 ? 'issue needs' : 'issues need'} your attention before launch.`
+                : 'The live log is done, these checks came back clean.')
               : wrapping
-                ? `Reading back the last interactions — ${displayedLog.length} shown…`
+                ? `Reading back the last interactions, ${displayedLog.length} shown…`
                 : data?.detail || 'Warming up the scanner…'}
           </p>
 
@@ -518,7 +518,7 @@ function FinishNotice({ report, seconds, onViewReport }) {
             {critical > 0 ? `${critical} critical` : null}
             {critical > 0 && high > 0 ? ' · ' : null}
             {high > 0 ? `${high} high priority` : null}
-            <span> — start with these.</span>
+            <span>, start with these.</span>
           </p>
         ) : null}
         <div className="finish-notice-foot">

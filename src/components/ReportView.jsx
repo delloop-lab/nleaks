@@ -83,8 +83,8 @@ export default function ReportView({ report, id, demo = false }) {
 
   useEffect(() => {
     document.title = isDemo
-      ? `Sample report · ${verdict.stamp ?? 'Audit'} — NLeaks`
-      : `${verdict.stamp ?? 'Report'} · ${formatTarget(report.target)} — NLeaks`;
+      ? `Sample report · ${verdict.stamp ?? 'Audit'} · NLeaks`
+      : `${verdict.stamp ?? 'Report'} · ${formatTarget(report.target)} · NLeaks`;
   }, [isDemo, report.target, verdict.stamp]);
 
   useEffect(() => () => {
@@ -249,7 +249,7 @@ export default function ReportView({ report, id, demo = false }) {
           <div className="demo-banner" role="note">
             <Info size={17} aria-hidden="true" />
             <p>
-              <strong>This is a sample report.</strong> The repo, files, tables, and keys in it are fictional — it exists so
+              <strong>This is a sample report.</strong> The repo, files, tables, and keys in it are fictional, it exists so
               you can see what NLeaks writes before you run your own scan.
             </p>
           </div>
@@ -297,7 +297,7 @@ export default function ReportView({ report, id, demo = false }) {
               </h2>
               <p>
                 {isDemo
-                  ? 'Point NLeaks at your live site, a public GitHub repo, or a .zip of your code. No signup, no install — it takes about a minute.'
+                  ? 'Point NLeaks at your live site, a public GitHub repo, or a .zip of your code. No signup, no install, it takes about a minute.'
                   : 'Each scan is a fresh snapshot. Re-run it after fixes, or share this private link with the person helping you ship.'}
               </p>
             </div>
@@ -321,8 +321,9 @@ export default function ReportView({ report, id, demo = false }) {
           <p className="report-disclaimer">
             <Info size={15} aria-hidden="true" />
             <span>
-              NLeaks runs read-only checks and static heuristics. A clean report means these specific checks found nothing —
-              not that your app is impossible to break. Secrets are masked and never stored raw.
+              NLeaks runs read-only checks (GET, HEAD, and OPTIONS only) and static heuristics. It is not a penetration
+              test. A clean report means these specific checks found nothing, not that your app is impossible to break.
+              Secrets are masked and never stored raw.
             </span>
           </p>
         </section>
@@ -333,6 +334,7 @@ export default function ReportView({ report, id, demo = false }) {
 
 function ReportCategory({ category, reportKind }) {
   const Icon = CATEGORY_ICONS[category.id] ?? ShieldCheck;
+  const isHygiene = category.id === 'database';
   const isSkipped = category.status === 'skipped';
   const isPartial = Boolean(category.partial) && category.status !== 'skipped';
   const findings = category.findings ?? [];
@@ -357,9 +359,13 @@ function ReportCategory({ category, reportKind }) {
           <div className="cat-heading-text">
             <h2 className="cat-name" id={`cat-title-${category.id}`}>
               {category.name}
+              {isHygiene ? <span className="hygiene-chip">Hygiene</span> : null}
               <Icon className="cat-icon" size={22} aria-hidden="true" />
             </h2>
             {!isSkipped ? <p className="cat-summary">{renderInline(category.summary)}</p> : null}
+            {isHygiene && !isSkipped ? (
+              <p className="cat-hygiene-note">Database hygiene check, not a leak or security issue.</p>
+            ) : null}
           </div>
         </div>
         <span className={`status-pill ${isPartial ? 'status-partial' : `status-${category.status}`}`}>
@@ -400,8 +406,8 @@ function ReportCategory({ category, reportKind }) {
             <h3>{isPartial ? `Only part of ${category.name.toLowerCase()} was checked.` : `Nothing to fix in ${category.name.toLowerCase()}.`}</h3>
             <p>
               {isPartial
-                ? 'No findings in the checks that ran, but some checks in this category were skipped — see the notes below.'
-                : `This check came back clean${checks.length > 0 ? ' — the list below shows what we looked at.' : '.'}`}
+                ? 'No findings in the checks that ran, but some checks in this category were skipped, see the notes below.'
+                : `This check came back clean${checks.length > 0 ? ', the list below shows what we looked at.' : '.'}`}
             </p>
           </div>
         </div>

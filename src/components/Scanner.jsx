@@ -77,7 +77,7 @@ export default function Scanner() {
       }
     } else if (!values[mode].trim()) {
       setError(mode === 'url'
-        ? 'Paste your live site’s address to start — for example yourdomain.com.'
+        ? 'Paste your live site’s address to start, for example yourdomain.com.'
         : 'Paste a GitHub repo link, like github.com/you/yourapp.');
       return;
     }

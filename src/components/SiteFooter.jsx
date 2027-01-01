@@ -42,8 +42,8 @@ export default function SiteFooter() {
 
         <div className="footer-bottom">
           <div className="footer-brand">
-            <img src="/long_logo.png" alt="NLeaks — pre-launch auditor" className="footer-logo" width="1728" height="576" />
-            <p>Read-only checks for solo builders. No signup, no sales call — just the list of what to fix before launch.</p>
+            <img src="/long_logo.png" alt="NLeaks pre-launch auditor" className="footer-logo" width="1728" height="576" />
+            <p>Read-only checks for solo builders. No signup, no sales call, just the list of what to fix before launch.</p>
           </div>
 
           <nav className="footer-cols" aria-label="Footer">

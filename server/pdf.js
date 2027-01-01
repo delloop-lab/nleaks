@@ -178,6 +178,10 @@ function categoryName(report, id) {
   return (report.categories ?? []).find((category) => category.id === id)?.name ?? id;
 }
 
+function isHygieneCategory(id) {
+  return id === 'database';
+}
+
 export function reportToPdf(report, options = {}) {
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
@@ -555,7 +559,7 @@ function renderReport(doc, report, options) {
       doc.restore();
 
       const tx = MARGIN + 47;
-      const meta = `${sev.label} - ${cat.toUpperCase()}`;
+      const meta = `${sev.label} - ${isHygieneCategory(finding.category) ? 'HYGIENE: ' : ''}${cat.toUpperCase()}`;
       drawText(meta, tx, top + 12, {
         font: 'Helvetica-Bold',
         size: 6.5,
@@ -593,7 +597,7 @@ function renderReport(doc, report, options) {
       },
       {
         title: 'Or paste each fix prompt into your AI coder.',
-        body: 'Open the issue, copy the "AI fix prompt" block, and give it to Cursor, Claude Code, OpenCode, or a similar tool.',
+        body: 'Open the issue, copy the "AI fix prompt" block, and give it to Cursor, Claude Code, OpenCode, or a similar tool. Treat it as a scoped starting point, not an automatic fix, review the diff and run your tests.',
       },
       {
         title: 'Re-run NLeaks after the fixes.',
@@ -659,7 +663,7 @@ function renderReport(doc, report, options) {
   }
 
   function drawCoverageGrid() {
-    const intro = 'These are the six checks NLeaks runs. A score of "all clear" only covers the checks that actually ran.';
+    const intro = 'Five security checks plus one database-hygiene check for missing indexes. A score of "all clear" only covers the checks that actually ran.';
     const introH = measure(intro, { font: 'Helvetica', size: 8.6, width: CONTENT_W, lineGap: 2.2 });
     const cols = 2;
     const gap = 10;
@@ -718,6 +722,12 @@ function renderReport(doc, report, options) {
       doc.rect(x, y + 8, 3, cellH - 16).fill(status.color);
       doc.font('Helvetica-Bold').fontSize(6.6).fillColor(COLORS.tealDeep);
       doc.text(cleanText(category.number || ''), x + 14, y + 11, { lineBreak: false, characterSpacing: 0.8 });
+      if (isHygieneCategory(category.id)) {
+        const tag = 'HYGIENE';
+        doc.font('Helvetica-Bold').fontSize(5.8).fillColor('#3f4b9a');
+        const tagW = doc.widthOfString(tag) + tag.length * 0.6;
+        doc.text(tag, x + cellW - 10 - tagW, y + 11, { lineBreak: false, characterSpacing: 0.6 });
+      }
       doc.font('Helvetica-Bold').fontSize(9.2).fillColor(COLORS.ink);
       doc.text(cleanText(category.name), x + 14, y + 23, { width: cellW - 26, lineGap: 0 });
       doc.font('Helvetica-Bold').fontSize(6.4).fillColor(status.color);
@@ -804,6 +814,7 @@ function renderReport(doc, report, options) {
 
   function headerBlock(finding, category) {
     const sev = SEVERITY[finding.severity] ?? SEVERITY.low;
+    const categoryId = category.id || finding.category;
     const title = plainText(finding.title);
     const titleH = measure(title, { font: 'Times-Bold', size: 18.5, width: INNER_W, lineGap: 1 });
     const height = 15 + 9 + titleH;
@@ -820,7 +831,8 @@ function renderReport(doc, report, options) {
           padX: 7,
         });
         cursorX += chipW + 8;
-        const cat = cleanText(category.name || finding.category || '').toUpperCase();
+        const categoryNameText = cleanText(category.name || finding.category || '');
+        const cat = `${isHygieneCategory(categoryId) ? 'HYGIENE: ' : ''}${categoryNameText}`.toUpperCase();
         doc.font('Helvetica-Bold').fontSize(6.6);
         const catW = doc.widthOfString(cat) + cat.length * 0.8;
         doc.fillColor(COLORS.muted).text(cat, cursorX, y + 4.2, { lineBreak: false, characterSpacing: 0.8 });
@@ -1006,8 +1018,8 @@ function renderReport(doc, report, options) {
     }
     if (finding.fixPrompt) {
       blocks.push(...codeBlocks({
-        label: 'AI fix prompt - copy & paste',
-        sublabel: 'Paste this into Cursor, Claude Code, OpenCode, or another AI coding tool.',
+        label: 'AI fix prompt, scoped starting point',
+        sublabel: 'Paste into Cursor, Claude Code, OpenCode, or another AI coding tool. Starting point only: review the diff and run your tests.',
         code: finding.fixPrompt,
         gapBefore: 10,
       }));
@@ -1095,7 +1107,11 @@ function renderReport(doc, report, options) {
 
   function drawCategoryHeader(category) {
     const name = plainText(category.name);
-    const summary = plainText(category.summary || '');
+    const hygiene = isHygieneCategory(category.id);
+    const baseSummary = plainText(category.summary || '');
+    const summary = hygiene
+      ? [baseSummary, 'Hygiene check, not a leak or security issue.'].filter(Boolean).join(' ')
+      : baseSummary;
     const nameW = CONTENT_W - 120;
     const nameH = measure(name, { font: 'Times-Bold', size: 19, width: nameW, lineGap: 0 });
     const sumH = summary ? measure(summary, { font: 'Helvetica', size: 8.6, width: CONTENT_W, lineGap: 2 }) : 0;
@@ -1114,7 +1130,7 @@ function renderReport(doc, report, options) {
       lineGap: 0,
     });
     const count = category.findings?.length ?? 0;
-    const status = `${count} ${count === 1 ? 'ISSUE' : 'ISSUES'}`;
+    const status = `${hygiene ? 'HYGIENE: ' : ''}${count} ${count === 1 ? 'ISSUE' : 'ISSUES'}`;
     doc.save();
     doc.font('Helvetica-Bold').fontSize(6.6);
     const statusW = doc.widthOfString(status) + status.length * 0.8;
@@ -1178,7 +1194,7 @@ function renderReport(doc, report, options) {
     let title = drawSectionTitle(heading, CONTENT_TOP + 15, 26);
     doc.y = title.y + 8;
     const intro = total > 0
-      ? 'Each issue below is written in plain English first, followed by the technical detail, a suggested code fix, and a copy-paste prompt for an AI coding tool where available.'
+      ? 'Each issue below is written in plain English first, followed by the technical detail, a suggested code fix, and a scoped AI fix prompt where available. A prompt is a starting point, not an automatic fix, so review the diff and run your tests.'
       : 'The findings section is empty because this scan did not find any issues in the checks that ran.';
     const introH = measure(intro, { font: 'Helvetica', size: 9.2, width: CONTENT_W, lineGap: 2.4 });
     drawText(intro, MARGIN, doc.y, { font: 'Helvetica', size: 9.2, color: COLORS.ink2, width: CONTENT_W, lineGap: 2.4 });
@@ -1207,10 +1223,11 @@ function renderReport(doc, report, options) {
 
   function drawLimitsAndNextSteps() {
     const limits = [
-      'NLeaks only makes read-only requests: GET, HEAD, and OPTIONS. It never submits forms, logs in, or changes your data.',
+      'NLeaks only makes read-only requests: GET, HEAD, and OPTIONS. It never submits forms, logs in, or changes your data. It is not a penetration test and does not try to exploit findings.',
+      'Missing indexes is a database-hygiene check, not a leak or security issue.',
       'A live-URL scan only sees what is public: headers, API docs, debug paths, backups, and health endpoints. A repository scan covers access rules, secrets, risky code, dependencies, database indexes, and webhook/form handlers, and skips the live public-exposure checks.',
       'A clean result is not a guarantee. It means the specific checks listed in this report did not find anything.',
-      'Static code checks are heuristics. A finding means "we did not see this guarded" - confirm it in your code before acting.',
+      'Static code checks are heuristics. A finding means "we did not see this guarded", confirm it in your code before acting.',
       'Secrets are masked. NLeaks never stores raw secret values.',
     ];
 

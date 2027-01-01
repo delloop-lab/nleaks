@@ -1,4 +1,4 @@
-/* NLeaks stylesheet entry — split by surface for readability. */
+/* NLeaks stylesheet entry, split by surface for readability. */
 @import './styles/base.css';
 @import './styles/landing.css';
 @import './styles/report.css';

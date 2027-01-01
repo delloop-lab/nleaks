@@ -13,7 +13,7 @@ try {
   `).all();
   const totalScans = scansByStatus.reduce((sum, row) => sum + Number(row.count ?? 0), 0);
 
-  console.log(`NLeaks stats — ${dbPath}`);
+  console.log(`NLeaks stats, ${dbPath}`);
   console.log('');
   console.log(`Page views: ${visits.views} total · ${visits.uniqueVisitors} approximate unique visitors`);
   if (visits.bySource.length === 0) {

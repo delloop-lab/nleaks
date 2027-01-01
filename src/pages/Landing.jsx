@@ -14,7 +14,7 @@ const CHECKS = [
     tone: 'teal',
     icon: LockKeyhole,
     name: 'Access & auth',
-    lead: 'Open routes, missing checks, and access rules that let the wrong person in — or let the right person reach someone else’s data.',
+    lead: 'Open routes, missing checks, and access rules that let the wrong person in, or let the right person reach someone else’s data.',
     items: [
       'Open account, user, order, and admin API paths (live)',
       'CORS that reflects any website while allowing credentials (live)',
@@ -36,7 +36,7 @@ const CHECKS = [
     tone: 'amber',
     icon: KeyRound,
     name: 'Secrets & history',
-    lead: 'Secrets committed in your code, hiding in Git history, or baked into the JavaScript you ship to every visitor — plus weak secret fallbacks and leftover local files.',
+    lead: 'Secrets committed in your code, hiding in Git history, or baked into the JavaScript you ship to every visitor, plus weak secret fallbacks and leftover local files.',
     items: [
       'Stripe, OpenAI, Anthropic, AWS, Supabase, GitHub, Slack, Google, and more key formats',
       'Database and Redis connection strings with passwords',
@@ -62,7 +62,7 @@ const CHECKS = [
       'Debug, profiler, and actuator endpoints leaking config or env',
       'Downloadable SQL dumps, backup archives, and old .env files',
       'Health/status endpoints that reveal versions, config, or host details',
-      'Honest “skipped” note on repo scans — these checks need a live URL',
+      'Honest “skipped” note on repo scans, as these checks need a live URL',
     ],
     scope: 'Live URL only',
   },
@@ -72,7 +72,7 @@ const CHECKS = [
     tone: 'plum',
     icon: FileCode2,
     name: 'Risky code & dependencies',
-    lead: 'Patterns that turn a small bug into a breach — raw SQL built from strings, unsafe execution, unvalidated uploads, weakened builds, plus known CVEs and typosquats in your lockfile.',
+    lead: 'Patterns that turn a small bug into a breach, such as raw SQL built from strings, unsafe execution, unvalidated uploads, weakened builds, plus known CVEs and typosquats in your lockfile.',
     items: [
       'Raw SQL built by string interpolation, concatenation, or $queryRawUnsafe',
       'eval, new Function, string timers, and interpolated shell commands',
@@ -92,7 +92,8 @@ const CHECKS = [
     tone: 'indigo',
     icon: Database,
     name: 'Missing indexes',
-    lead: 'Foreign keys with no covering index. Instant with fifty rows; a full table scan the morning launch traffic actually shows up.',
+    kind: 'Hygiene',
+    lead: 'Database hygiene, not a leak or security issue. Foreign keys with no covering index are fine with fifty rows and a full table scan when launch traffic arrives.',
     items: [
       'Prisma schema models and relations',
       'CREATE TABLE and ALTER TABLE … REFERENCES in SQL migrations',
@@ -140,7 +141,7 @@ const SAMPLE_FINDING = {
     snippet: 'await fetch("/api/waitlist", { method: "POST", body: JSON.stringify({ email }) });\nsetSent(true);',
   },
   confidence: 'high',
-  severityNote: 'High — a serious breach or outage is likely if this ships. Fix it before launch.',
+  severityNote: 'High severity: a serious breach or outage is likely if this ships. Fix it before launch.',
   blastRadius: 'Real signups or messages can fail silently. Visitors believe they succeeded, and you never receive their details, so the loss is invisible until someone complains.',
   playbook: [
     'Check response.ok before showing the success state.',
@@ -153,7 +154,7 @@ const SAMPLE_FINDING = {
 const SAFE_POINTS = [
   {
     title: 'Read-only, always.',
-    text: 'We send GET, HEAD, and OPTIONS — never a login, never a form submission, never a write. GraphQL introspection is a read-only GET query.',
+    text: 'We send GET, HEAD, and OPTIONS only: never a login, never a form submission, never a write, and never an exploit attempt. GraphQL introspection is a read-only GET query.',
   },
   {
     title: 'Kept off your private network.',
@@ -161,7 +162,7 @@ const SAFE_POINTS = [
   },
   {
     title: 'Secrets stay masked.',
-    text: 'Reports keep a short prefix and suffix so you can recognise a key — never the whole value.',
+    text: 'Reports keep a short prefix and suffix so you can recognise a key, never the whole value.',
   },
   {
     title: 'Private by link.',
@@ -172,11 +173,11 @@ const SAFE_POINTS = [
 const LIMITS = [
   {
     title: 'Not a penetration test.',
-    text: 'A clean report means these specific checks found nothing — not that your app can’t be broken.',
+    text: 'A clean report means these specific checks found nothing, not that your app can’t be broken. NLeaks runs read-only checks and does not try to exploit findings.',
   },
   {
     title: 'Each scan has a different view.',
-    text: 'Live scans only see what’s public — headers, docs, GraphQL, debug paths, bundles, forms, and DNS. Repo scans read code and lockfiles — handlers, RLS, indexes, uploads, and webhooks. Run both for the full picture.',
+    text: 'Live scans only see what’s public: headers, docs, GraphQL, debug paths, bundles, forms, and DNS. Repo scans read code and lockfiles: handlers, RLS, indexes, uploads, and webhooks. Run both for the full picture.',
   },
   {
     title: 'History and dependencies have limits.',
@@ -184,7 +185,7 @@ const LIMITS = [
   },
   {
     title: 'Static code checks are heuristics.',
-    text: 'A “no auth check here” finding means we didn’t see one. Firestore and Storage rules are read from the files in your repo — the Firebase emulator and live deployed rules are not run. Confirm findings in the file, the way you would a good code review comment.',
+    text: 'A “no auth check here” finding means we didn’t see one. Firestore and Storage rules are read from the files in your repo, not from the Firebase emulator or live deployed rules. Confirm findings in the file, the way you would a good code review comment.',
   },
   {
     title: 'Some sites block robots.',
@@ -194,7 +195,7 @@ const LIMITS = [
 
 export default function Landing() {
   useEffect(() => {
-    document.title = 'NLeaks — Find what leaks before launch day';
+    document.title = 'NLeaks, self-hosted v0.1.0 available now, hosted beta waitlist open';
   }, []);
 
   return (
@@ -216,10 +217,21 @@ function Hero() {
           <p className="eyebrow"><span className="eyebrow-dot" aria-hidden="true" />Pre-launch auditor for solo builders</p>
           <h1>Find what’s leaking <em>before</em> launch day.</h1>
           <p className="hero-lede">
-            Point NLeaks at your live site or repo. It checks what quietly breaks launches — broken auth and access rules,
+            Point NLeaks at your live site or repo. It runs five read-only security checks: broken auth and access rules,
             leaked keys and history secrets, public exposure like missing headers or open docs, risky code and dependencies,
-            missing indexes, and forms or webhooks that fail in silence — then tells you exactly how to fix each one, in
-            plain English.
+            and forms or webhooks that fail in silence. Plus one database-hygiene check for missing indexes. Every finding
+            is explained in plain English with a suggested fix. It is not a penetration test; live checks send GET, HEAD,
+            and OPTIONS only and never try to exploit findings.
+          </p>
+          <p className="hero-status">
+            Self-hosted v0.1.0 is available now. The hosted beta is coming soon, and the waitlist is open.{' '}
+            <a href="https://tally.so/r/Z9l96v" target="_blank" rel="noopener noreferrer">Join the hosted beta waitlist</a>
+            {' '}or{' '}
+            <a href="https://github.com/delloop-lab/nleaks/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer">get v0.1.0 on GitHub</a>.
+          </p>
+          <p className="hero-contact">
+            Prefer email? Want an early hosted-beta invite? Write to{' '}
+            <a href="mailto:lou@novitagroup.com">lou@novitagroup.com</a>.
           </p>
           <div id="scan" className="scan-anchor">
             <Scanner />
@@ -237,14 +249,20 @@ function ChecksSection() {
       <div className="container">
         <div className="section-head">
           <div className="section-head-copy">
-            <p className="eyebrow"><span className="eyebrow-dot" aria-hidden="true" />01 — What we check</p>
-            <h2 className="display">Six things quietly break launches.<br /><em>We check all six.</em></h2>
+            <p className="eyebrow"><span className="eyebrow-dot" aria-hidden="true" />01 · What we check</p>
+            <h2 className="display">Five security checks.<br /><em>One database-hygiene check.</em></h2>
           </div>
           <p className="section-lede">
             No dashboard to learn, no 80-page PDF. NLeaks runs focused, read-only checks and only flags what it can back
-            up with evidence — the file, the line, or the live response.
+            up with evidence: the file, the line, or the live response. Five checks are security checks; missing indexes
+            is database hygiene, not a leak or security issue, just a query that gets painful as data grows.
           </p>
         </div>
+
+        <p className="section-note">
+          Live checks only send GET, HEAD, and OPTIONS. They never log in, submit forms, or exploit findings, and NLeaks
+          is not a penetration test.
+        </p>
 
         <div className="checks-grid">
           {CHECKS.map((check) => {
@@ -255,7 +273,10 @@ function ChecksSection() {
                   <span className="check-icon"><Icon size={22} aria-hidden="true" /></span>
                   <span className="check-number" aria-hidden="true">{check.number}</span>
                 </div>
-                <h3>{check.name}</h3>
+                <h3>
+                  {check.name}
+                  {check.kind ? <span className="check-kind">{check.kind}</span> : null}
+                </h3>
                 <p className="check-lead">{check.lead}</p>
                 <ul className="check-list">
                   {check.items.map((item) => (
@@ -281,10 +302,10 @@ function HowSection() {
       <div className="container">
         <div className="how-head">
           <div>
-            <p className="eyebrow eyebrow-onDark"><span className="eyebrow-dot" aria-hidden="true" />02 — How it works</p>
+            <p className="eyebrow eyebrow-onDark"><span className="eyebrow-dot" aria-hidden="true" />02 · How it works</p>
             <h2 className="display">Point. Wait. <em>Fix.</em></h2>
           </div>
-          <img src="/long_logo.png" alt="NLeaks — pre-launch auditor" className="how-logo" width="1728" height="576" />
+          <img src="/long_logo.png" alt="NLeaks pre-launch auditor" className="how-logo" width="1728" height="576" />
         </div>
 
         <ol className="how-steps">
@@ -298,7 +319,7 @@ function HowSection() {
           </li>
           <li className="how-step">
             <span className="how-num" aria-hidden="true">02</span>
-            <h3>It looks — without touching a thing</h3>
+            <h3>It looks without touching a thing</h3>
             <p>
               From the outside, NLeaks sends plain <code className="inline-chip">GET</code>, <code className="inline-chip">HEAD</code>, and{' '}
               <code className="inline-chip">OPTIONS</code> requests and reads your public pages and bundles. From a repo, it reads the
@@ -309,8 +330,8 @@ function HowSection() {
             <span className="how-num" aria-hidden="true">03</span>
             <h3>You get a fix list, not a lecture</h3>
             <p>
-              One verdict, then findings sorted by severity. Each one tells you what we found, why it matters, and exactly
-              how to fix it — with the file, the line, and code you can paste.
+              One verdict, then findings sorted by severity. Each one tells you what we found, why it matters, and a
+              suggested fix, with the file, the line, and code you can review and test.
             </p>
           </li>
         </ol>
@@ -336,11 +357,11 @@ function AnatomySection() {
     <section className="section anatomy" id="report">
       <div className="container anatomy-grid">
         <div className="anatomy-copy">
-          <p className="eyebrow"><span className="eyebrow-dot" aria-hidden="true" />03 — The report</p>
-          <h2 className="display">Every finding is a <em>mini fix plan.</em></h2>
+          <p className="eyebrow"><span className="eyebrow-dot" aria-hidden="true" />03 · The report</p>
+          <h2 className="display">Every finding tells you <em>what to fix.</em></h2>
           <p className="anatomy-lede">
-            No severity scores to decode, no “could be an issue” hedging. Each finding explains the risk in plain English
-            — what breaks, who is affected, and the three steps that close it.
+            No severity scores to decode, no “could be an issue” hedging. Each finding explains the risk in plain English:
+            what breaks, who is affected, and suggested steps to address it.
           </p>
 
           <ol className="anatomy-points">
@@ -348,7 +369,7 @@ function AnatomySection() {
               <span className="anatomy-idx" aria-hidden="true">1</span>
               <div>
                 <h3>Severity and blast radius</h3>
-                <p>What the severity means in practice, and who gets hurt if this ships — customers, money, or every account.</p>
+                <p>What the severity means in practice, and who gets hurt if this ships: customers, money, or every account.</p>
               </div>
             </li>
             <li>
@@ -361,8 +382,12 @@ function AnatomySection() {
             <li>
               <span className="anatomy-idx" aria-hidden="true">3</span>
               <div>
-                <h3>Fix it in 3 steps, then hand it to your AI editor</h3>
-                <p>A short playbook, a code snippet for your stack, and a tightly scoped Fix Prompt you can paste into Cursor, Claude Code, or OpenCode.</p>
+                <h3>Fix it in 3 steps, with a starting prompt for your AI editor</h3>
+                <p>
+                  A short playbook, a code snippet for your stack, and a scoped Fix Prompt for Cursor, Claude Code, or
+                  OpenCode. The prompt is a starting point, not a guarantee: review the diff and test it, because the
+                  same agent that wrote the bug can repeat it.
+                </p>
               </div>
             </li>
           </ol>
@@ -372,7 +397,7 @@ function AnatomySection() {
               Open the full sample report
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
-            <p>16 findings across all six checks. Export the whole thing as a polished PDF handoff for a developer or AI coder — or as Markdown.</p>
+            <p>16 findings across five security checks plus one database-hygiene check. Export the whole report as a polished PDF handoff for a developer or AI coder, or as Markdown.</p>
           </div>
         </div>
 
@@ -397,12 +422,12 @@ function TrustSection() {
       <div className="container">
         <div className="section-head">
           <div className="section-head-copy">
-            <p className="eyebrow"><span className="eyebrow-dot" aria-hidden="true" />04 — Honest by design</p>
+            <p className="eyebrow"><span className="eyebrow-dot" aria-hidden="true" />04 · Honest by design</p>
             <h2 className="display">Boring where it counts.<br /><em>Honest about the rest.</em></h2>
           </div>
           <p className="section-lede">
             A scanner you point at your own launch has to be careful and straight with you. Here is exactly what NLeaks
-            does — and what it can’t.
+            does, and what it can’t.
           </p>
         </div>
 
@@ -440,7 +465,7 @@ function TrustSection() {
 
         <p className="trust-note">
           <Info size={15} aria-hidden="true" />
-          Built for the launches that don’t have a security team — solo builders, indie hackers, and small teams shipping fast.
+          Built for the launches that don’t have a security team: solo builders, indie hackers, and small teams shipping fast.
         </p>
       </div>
     </section>

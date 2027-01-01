@@ -107,6 +107,9 @@ export function reportToMarkdown(report, options = {}) {
           : 'SKIPPED';
     push(`### ${category.number} · ${category.name} — ${state}`, '');
     push(`**${oneLine(category.summary)}**`, '');
+    if (category.id === 'database') {
+      push('**Hygiene check, not a leak or security issue.**', '');
+    }
     const checks = category.checks ?? [];
     if (checks.length > 0) {
       for (const check of checks) push(`- ${oneLine(check)}`);
@@ -123,7 +126,7 @@ export function reportToMarkdown(report, options = {}) {
     push(
       coverage.complete
         ? 'Nothing to fix from this scan. Every automated check above passed.'
-        : 'Nothing to fix in the categories that ran. Some checks did not run — see Skipped categories above.',
+        : 'Nothing to fix in the categories that ran. Some checks did not run, see Skipped categories above.',
       '',
     );
   }
@@ -132,6 +135,9 @@ export function reportToMarkdown(report, options = {}) {
     const findings = category.findings ?? [];
     if (findings.length === 0) continue;
     push(`### ${category.number} · ${category.name} (${findings.length})`, '');
+    if (category.id === 'database') {
+      push('**Hygiene:** Database hygiene, not a leak or security issue.', '');
+    }
     findings.forEach((finding, index) => {
       push(`#### ${index + 1}. [${SEVERITY_LABEL[finding.severity] ?? finding.severity}] ${oneLine(finding.title)}${finding.comparison === 'new' ? ' · NEW' : ''}`, '');
       if (finding.severityNote) push(`**Severity:** ${oneLine(finding.severityNote)}`, '');
@@ -149,6 +155,7 @@ export function reportToMarkdown(report, options = {}) {
       }
       if (finding.fixPrompt) {
         push('Fix Prompt (paste into Cursor, Claude Code, or OpenCode):', '', fence(finding.fixPrompt, 'text'), '');
+        push('_Scoped starting point, not an automatic fix. Review the diff and run your tests._', '');
       }
       if (finding.evidence) {
         const location = finding.evidence.line
@@ -167,10 +174,11 @@ export function reportToMarkdown(report, options = {}) {
 
   push('---', '');
   push('## What NLeaks does not do', '');
-  push('- It only makes read-only requests: GET, HEAD, and OPTIONS. It never submits forms, logs in, or changes your data.');
+  push('- It only makes read-only requests: GET, HEAD, and OPTIONS. It never submits forms, logs in, or changes your data. It is not a penetration test and does not try to exploit findings.');
+  push('- Missing indexes is a database-hygiene check, not a leak or security issue.');
   push('- Live-URL scans only see what is public: public-exposure checks (headers, API docs, debug paths, backups, health endpoints) run there. Repository scans cover access rules, secrets, risky code, dependencies, database indexes, and webhook/form handlers, and skip the live public-exposure checks.');
   push('- A clean result is not a guarantee. It means the specific checks listed above did not find anything.');
-  push('- Static code checks are heuristics. A finding means “we did not see this guarded” — confirm it in your code before acting.');
+  push('- Static code checks are heuristics. A finding means “we did not see this guarded”, confirm it in your code before acting.');
   push('');
   push('---', '');
   push('© 2026 The Novita Group Pty Ltd. All rights reserved.', '');

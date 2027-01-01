@@ -1,6 +1,6 @@
 # What NLeaks does
 
-NLeaks is a pre-launch security and hygiene auditor for small teams and solo builders. Point it at a live site, a public GitHub repo, or a `.zip` of your code and it returns one plain-English report covering six areas:
+NLeaks is a pre-launch security and hygiene auditor for small teams and solo builders. Point it at a live site, a public GitHub repo, or a `.zip` of your code and it returns one plain-English report covering five security checks plus one database-hygiene check:
 
 | # | Category | Coverage | One-line summary |
 |---|----------|----------|------------------|
@@ -8,12 +8,16 @@ NLeaks is a pre-launch security and hygiene auditor for small teams and solo bui
 | 02 | **Secrets & history** | Live + Repo | Secrets in code, bundles, history, editor configs, leftovers, and hardcoded secret fallbacks. |
 | 03 | **Public exposure** | Live only | Security headers, API docs, GraphQL introspection, debug paths, backups, and health endpoints. |
 | 04 | **Risky code & dependencies** | Repo only | Raw SQL, unsafe code patterns, unvalidated uploads, XSS sinks, weakened build configs, and lockfile CVEs. |
-| 05 | **Missing indexes** | Repo only | Foreign keys without covering indexes. |
+| 05 | **Missing indexes (Hygiene)** | Repo only | Database hygiene, not a leak or security issue: foreign keys without covering indexes. |
 | 06 | **Forms, webhooks & email** | Live + Repo | Forms that fail silently, dead targets, webhook spoofing/replay, and email DNS. |
 
-Every finding explains **what** was found, **why** it matters, **how** to fix it (with code), its **evidence** and **confidence**, and adds a plain-English **severity note**, **blast radius**, **3-step playbook**, and a tightly scoped **Fix Prompt** you can paste into Cursor, Claude Code, or OpenCode.
+Every finding explains **what** was found, **why** it matters, **how** to fix it (with code), its **evidence** and **confidence**, and adds a plain-English **severity note**, **blast radius**, **3-step playbook**, and a tightly scoped **Fix Prompt** you can paste into Cursor, Claude Code, or OpenCode. A Fix Prompt is a scoped starting point that needs review and tests, not an automatic or guaranteed fix.
 
-There is no signup, no install, and no SDK. Reports are stored behind unguessable IDs.
+There is no signup, no install, and no SDK. Reports are stored behind unguessable IDs. Missing-index findings are labeled **Hygiene** in report cards, PDF export, and Markdown export.
+
+**Availability:** Self-hosted v0.1.0 is available now. The hosted beta is coming soon, and the [hosted beta waitlist](https://tally.so/r/Z9l96v) is open. Prefer email? Want an early hosted-beta invite? Write to [lou@novitagroup.com](mailto:lou@novitagroup.com).
+
+**Read-only, not a penetration test:** Live checks send `GET`, `HEAD`, and `OPTIONS` only. NLeaks never logs in, submits forms, or attempts to exploit findings.
 
 ---
 
@@ -23,7 +27,7 @@ There is no signup, no install, and no SDK. Reports are stored behind unguessabl
 |-------|-----------------|-------|
 | **Live URL** | Your public homepage, up to 2 same-origin login/signup pages, up to 14 same-site scripts and 8 same-site stylesheets from the homepage, common public paths, form targets, and DNS records. | Read-only `GET`/`HEAD`/`OPTIONS` only. |
 | **Public GitHub repo** | The repository archive downloaded from GitHub (`codeload.github.com`), including `/tree/<branch>` links. | GitHub archives do not include `.git`, so history cannot be read from GitHub. |
-| **`.zip` upload** | Source, config, lockfiles, migration files, and any `.git` history included in the archive. | Max upload 55 MB. Zip-slip is blocked. The uploaded filename is the comparison target for repeat scans — keep it the same to compare. |
+| **`.zip` upload** | Source, config, lockfiles, migration files, and any `.git` history included in the archive. | Max upload 55 MB. Zip-slip is blocked. The uploaded filename is the comparison target for repeat scans, keep it the same to compare. |
 
 Accepted inputs are classified automatically: a GitHub URL becomes a repo scan; anything else that looks like a URL/hostname becomes a live-site scan.
 
@@ -31,8 +35,8 @@ Accepted inputs are classified automatically: a GitHub URL becomes a repo scan; 
 
 ## Safety model
 
-- **Read-only, always.** Live scans only send `GET`, `HEAD`, and `OPTIONS`. NLeaks never logs in, never submits forms, never sends form fields, and never writes data. A form is checked with `OPTIONS` to its action URL (or `GET` for GET forms) and the response status/headers are inspected.
-- **GraphQL introspection is a read-only GET.** NLeaks appends an introspection query string to the path — it does not send a mutating request.
+- **Read-only, always.** Live scans only send `GET`, `HEAD`, and `OPTIONS`. NLeaks never logs in, never submits forms, never sends form fields, never writes data, and never tries to exploit findings. NLeaks is not a penetration test. A form is checked with `OPTIONS` to its action URL (or `GET` for GET forms) and the response status/headers are inspected.
+- **GraphQL introspection is a read-only GET.** NLeaks appends an introspection query string to the path, it does not send a mutating request.
 - **SSRF-protected.** Before connecting, NLeaks rejects non-HTTP(S) schemes, credentials in URLs, localhost, and private/link-local/reserved IP ranges (IPv4 and IPv6), and re-validates every redirect hop. `NLEAKS_ALLOW_PRIVATE=true` is for local development only.
 - **Bounded fetching.** Timeouts, byte caps per response, redirect caps, and total script/style budgets apply.
 - **Nothing is executed.** Repository files are read in memory as text or artifacts; no code, install scripts, or archives inside the repo are run.
@@ -56,44 +60,44 @@ A live scan runs in this order:
 7. Run extra checks: security headers, CORS, rate-limit headers, source maps, API docs, GraphQL introspection, debug endpoints, backup dumps, and health endpoints.
 8. Report **Risky code & dependencies** (`code`) and **Missing indexes** (`database`) as **skipped** with the reason that source code, migrations, and schemas live in the repo.
 
-### Category 01 — Access & auth (live)
+### Category 01, Access & auth (live)
 
 | Check | What triggers a finding |
 |-------|-------------------------|
 | **Plain HTTP** | Homepage is served over `http://` (or ends up there). |
-| **Open API paths** | One of `/api/users`, `/api/v1/users`, `/api/admin/users`, `/api/customers`, `/api/orders`, `/api/me`, `/api/v1/me`, `/api/account`, `/api/profile`, `/api/auth/me`, `/api/auth/session`, `/api/settings`, `/api/admin`, `/api/v1/admin`, `/api/internal`, `/api/private` answers with real private data — emails, names, roles, plans, orders, admin counters, etc. — without authentication. Responses are inspected structurally; raw values are not stored. |
+| **Open API paths** | One of `/api/users`, `/api/v1/users`, `/api/admin/users`, `/api/customers`, `/api/orders`, `/api/me`, `/api/v1/me`, `/api/account`, `/api/profile`, `/api/auth/me`, `/api/auth/session`, `/api/settings`, `/api/admin`, `/api/v1/admin`, `/api/internal`, `/api/private` answers with real private data, emails, names, roles, plans, orders, admin counters, etc., without authentication. Responses are inspected structurally; raw values are not stored. |
 | **Unsafe auth cookies** | Cookies set by the homepage/login pages whose names look auth-related are checked for missing `HttpOnly`, missing `Secure` (on HTTPS), and missing `SameSite` as distinct findings; `SameSite=None` without `Secure` is reported as its own high-severity finding. |
 | **Permissive CORS** | An API response echoes a canary `Origin` with `Access-Control-Allow-Credentials: true`, or sends `Access-Control-Allow-Origin: *`/`null` with credentials. |
-| **Rate-limit visibility** | Answering API endpoints send no standard `RateLimit-*` or `X-RateLimit-*` header. This is a heuristic — a limit may exist without advertising itself. |
+| **Rate-limit visibility** | Answering API endpoints send no standard `RateLimit-*` or `X-RateLimit-*` header. This is a heuristic, a limit may exist without advertising itself. |
 
-### Category 02 — Secrets & history (live)
+### Category 02, Secrets & history (live)
 
 - **Homepage, inline scripts, external scripts, and stylesheets.** Every text is scanned with the same secret rules as repo scans, including provider key formats, database URLs with passwords, private keys, and generic high-entropy secrets. Private server secrets are flagged; deliberately public/publishable values (Stripe `pk_`, Supabase anon keys, values under public env names) are not.
-- **Exposed env files.** `/.env`, `/.env.local`, `/.env.production`, `/.env.development` — flagged only when they contain real secret-like assignments.
-- **Exposed Git metadata.** `/.git/config` — flagged when a Git config is served.
+- **Exposed env files.** `/.env`, `/.env.local`, `/.env.production`, `/.env.development`, flagged only when they contain real secret-like assignments.
+- **Exposed Git metadata.** `/.git/config`, flagged when a Git config is served.
 - **Source maps.** For up to 8 external JS/CSS assets, NLeaks reads `sourceMappingURL` comments and probes the referenced maps (and implicit `<script>.map` for JS files), up to 8 locations. A valid JSON source map with `version`/`sources`/`mappings` is flagged. (Source-map findings stay under Secrets & history.)
 - **Secrets in the page and bundles** use the same masking rules as repo scans.
 
-### Category 03 — Public exposure (live)
+### Category 03, Public exposure (live)
 
 | Check | What triggers a finding |
 |-------|-------------------------|
 | **Security headers** | Missing `Content-Security-Policy`; missing/disabled `Strict-Transport-Security` on HTTPS (`max-age=0` counts as disabled); missing or invalid `X-Frame-Options` without a CSP `frame-ancestors` rule; missing `X-Content-Type-Options: nosniff`. |
 | **Public API docs** | Any of `/openapi.json`, `/swagger.json`, `/api/openapi.json`, `/api-docs`, `/swagger-ui`, `/swagger-ui.html`, `/swagger`, `/docs`, `/api/docs` returns a valid OpenAPI/Swagger spec (higher severity) or a Swagger UI / Redoc / Scalar docs page. |
 | **GraphQL introspection** | Any of `/graphql`, `/api/graphql`, `/v1/graphql`, `/graphiql` answers a read-only `GET ?query={__schema…}` with schema data. |
-| **Debug endpoints** | `/debug`, `/debug/vars`, `/debug/pprof/`, `/__debug__`, `/_debug`, `/api/debug`, `/actuator/env`, `/actuator/configprops` — flagged for expvar, Spring Actuator config, phpinfo/Werkzeug/Django debug pages, profiler indexes, or JSON containing sensitive keys such as `env`, `config`, `secrets`, `database_url`, `cmdline`, or `memstats`. |
-| **Backup dumps and old env/config files** | `/backup.sql`, `/dump.sql`, `/database.sql`, `/db.sql`, `/backup.zip`, `/backup.tar.gz`, `/site.zip`, `/.env.bak`, `/.env.backup`, `/env.bak`, `/config.json.bak` — classified by content: SQL dump markers, real zip/gzip headers, environment files with secret-like assignments (values masked), or config JSON with sensitive keys. |
+| **Debug endpoints** | `/debug`, `/debug/vars`, `/debug/pprof/`, `/__debug__`, `/_debug`, `/api/debug`, `/actuator/env`, `/actuator/configprops`, flagged for expvar, Spring Actuator config, phpinfo/Werkzeug/Django debug pages, profiler indexes, or JSON containing sensitive keys such as `env`, `config`, `secrets`, `database_url`, `cmdline`, or `memstats`. |
+| **Backup dumps and old env/config files** | `/backup.sql`, `/dump.sql`, `/database.sql`, `/db.sql`, `/backup.zip`, `/backup.tar.gz`, `/site.zip`, `/.env.bak`, `/.env.backup`, `/env.bak`, `/config.json.bak`, classified by content: SQL dump markers, real zip/gzip headers, environment files with secret-like assignments (values masked), or config JSON with sensitive keys. |
 | **Health endpoints** | `/api/health`, `/health`, `/healthz`, `/api/status`, `/api/version`, `/readyz` return environment, config, database, or other internal fields (medium) or version/build/runtime details (low). |
 
-### Category 04 — Risky code & dependencies (live)
+### Category 04, Risky code & dependencies (live)
 
 Always **skipped** with a clear reason; source code, dependency manifests, and lockfiles are not visible from the public web.
 
-### Category 05 — Missing indexes (live)
+### Category 05, Missing indexes (live)
 
 Always **skipped** with a clear reason; database indexes cannot be verified from the public web.
 
-### Category 06 — Forms, webhooks & email (live)
+### Category 06, Forms, webhooks & email (live)
 
 - `<form>` actions are discovered from the homepage and login/signup pages. Actions pointing off the site, to `mailto:`, or to missing targets are handled as before.
 - For POST/PUT/PATCH forms, NLeaks sends `OPTIONS` to the action URL and flags 404, 5xx, or an `Allow` header that does not include the form's method. GET forms are fetched with `GET`. No fields are ever submitted.
@@ -121,33 +125,33 @@ Repository scans are fully static.
   - `.git/config`, `HEAD`, and other Git internals are not loaded.
 - Test files/fixtures are loaded but excluded from most checks so test data does not create noise.
 
-### Category 01 — Access & auth (repo)
+### Category 01, Access & auth (repo)
 
-- **Route handlers without auth** — Next.js App Router handlers, Pages API routes, Express routes, FastAPI/Flask routes. Routes are checked when they are private-looking, personal-data CRUD paths, state-changing (`POST`/`PUT`/`PATCH`/`DELETE`), or payment/AI/upload endpoints, and the handler touches data or a paid service. NLeaks recognizes Next.js middleware matchers, global Express auth middleware, and Python global auth dependencies; otherwise each handler must check the session/token/admin. Static route findings are medium confidence.
-- **IDOR / missing ownership scope** — authenticated handlers (including ones covered by middleware or a global guard) that load or mutate a record by an id taken from `req.params`/`req.body`/`req.query`/`searchParams` (Prisma `findUnique`/`findFirst`/`update`/`delete`, Mongoose `findById`/`findOne`/`findByIdAndUpdate`, Knex/Drizzle/Python `filter(id=…)`) without also scoping to the signed-in user, tenant, or owner (`userId`, `tenantId`, `orgId`, `workspaceId`, `session.user.id`, `auth().userId`, etc.). Middleware or a global guard suppresses only the missing-auth finding — ownership checks still run. Medium confidence.
-- **Server Actions** — in files with `"use server"`: exported functions (or functions with an inline `"use server"` directive) that touch data or a paid service without a server-side session/token/role check inside the action itself. Client-only checks such as `if (!isPro)` are not treated as a guard. `"use client"` files are skipped. Medium confidence.
-- **React Server Component loaders** — `app/**/page|layout|template` server components that read data or call an upstream service while rendering without a session check first. Medium confidence.
-- **Cron / job routes** — routes or files named `cron`, `jobs`, `scheduled`, `workers`, `queues`, etc. must verify `CRON_SECRET` (or another `CRON_*`/scheduler env var) and check the `Authorization`/`Bearer` header or a verification helper. Unprotected cron endpoints are flagged high severity (medium confidence).
-- **Supabase RLS missing** — public tables in SQL migrations with no `ENABLE ROW LEVEL SECURITY`.
-- **Supabase service-role exposure** — a service-role key marked public or used in client-side code.
-- **Always-true RLS policies** — `USING (true)`, `USING (1 = 1)`, `WITH CHECK (true)`, and equivalent expressions on `public.*` tables for `anon`, `authenticated`, or default/public roles. Restrictive policies and policies limited to `service_role` are ignored. Severity depends on the role and operation (e.g. anon read/write is critical).
-- **Always-true storage policies** — policies on `storage.objects` whose condition matches every object, with distinct severity for upload, list/download, and full management.
-- **Public storage buckets** — `INSERT/UPDATE storage.buckets … public = true`.
-- **Request-body trust / mass assignment** — server route files that:
+- **Route handlers without auth**, Next.js App Router handlers, Pages API routes, Express routes, FastAPI/Flask routes. Routes are checked when they are private-looking, personal-data CRUD paths, state-changing (`POST`/`PUT`/`PATCH`/`DELETE`), or payment/AI/upload endpoints, and the handler touches data or a paid service. NLeaks recognizes Next.js middleware matchers, global Express auth middleware, and Python global auth dependencies; otherwise each handler must check the session/token/admin. Static route findings are medium confidence.
+- **IDOR / missing ownership scope**, authenticated handlers (including ones covered by middleware or a global guard) that load or mutate a record by an id taken from `req.params`/`req.body`/`req.query`/`searchParams` (Prisma `findUnique`/`findFirst`/`update`/`delete`, Mongoose `findById`/`findOne`/`findByIdAndUpdate`, Knex/Drizzle/Python `filter(id=…)`) without also scoping to the signed-in user, tenant, or owner (`userId`, `tenantId`, `orgId`, `workspaceId`, `session.user.id`, `auth().userId`, etc.). Middleware or a global guard suppresses only the missing-auth finding, ownership checks still run. Medium confidence.
+- **Server Actions**, in files with `"use server"`: exported functions (or functions with an inline `"use server"` directive) that touch data or a paid service without a server-side session/token/role check inside the action itself. Client-only checks such as `if (!isPro)` are not treated as a guard. `"use client"` files are skipped. Medium confidence.
+- **React Server Component loaders**, `app/**/page|layout|template` server components that read data or call an upstream service while rendering without a session check first. Medium confidence.
+- **Cron / job routes**, routes or files named `cron`, `jobs`, `scheduled`, `workers`, `queues`, etc. must verify `CRON_SECRET` (or another `CRON_*`/scheduler env var) and check the `Authorization`/`Bearer` header or a verification helper. Unprotected cron endpoints are flagged high severity (medium confidence).
+- **Supabase RLS missing**, public tables in SQL migrations with no `ENABLE ROW LEVEL SECURITY`.
+- **Supabase service-role exposure**, a service-role key marked public or used in client-side code.
+- **Always-true RLS policies**, `USING (true)`, `USING (1 = 1)`, `WITH CHECK (true)`, and equivalent expressions on `public.*` tables for `anon`, `authenticated`, or default/public roles. Restrictive policies and policies limited to `service_role` are ignored. Severity depends on the role and operation (e.g. anon read/write is critical).
+- **Always-true storage policies**, policies on `storage.objects` whose condition matches every object, with distinct severity for upload, list/download, and full management.
+- **Public storage buckets**, `INSERT/UPDATE storage.buckets … public = true`.
+- **Request-body trust / mass assignment**, server route files that:
   - pass the whole `req.body`/`request.json()` into an update/insert/create or spread it;
   - destructure sensitive fields (`role`, `roles`, `isAdmin`, `plan`, `credits`, `balance`, `price`, `amount`, `total`, `discount`, `ownerId`, `userId`, `accountId`, `tenantId`, `orgId`, `paid`, etc.) from the request body; or
   - read such a field directly (`req.body.role`).
-- **Firebase Security Rules (Firestore and Storage)** — static audit of `firestore.rules`, `storage.rules`, and any custom rules paths referenced by `firebase.json` (single object or array entries). Findings are filed under Access & auth:
-  - **Always-open rules** — `allow read, write: if true;` (or no condition, `1 == 1`, or an `|| true` branch). Write-capable rules are critical; read-only rules are high.
-  - **Firebase test-mode dates** — `request.time < timestamp.date(...)` (or equivalent). While the date is in the future anyone can use the path; afterwards real users are locked out.
-  - **Sign-in-only rules** — conditions equivalent to `request.auth != null` on paths that carry data. Any account can pass, so one signed-in user can reach another user's documents or files.
-  - **Missing ownership checks** — user-scoped paths such as `/users/{userId}`, `/profiles/{userId}`, or Storage `/users/{userId}/...` whose condition never compares `request.auth.uid` with the path's user id. Admin custom-claim checks (`request.auth.token.admin`, roles/permissions claims) are treated as intentional gating.
-  - **Unvalidated Firestore client writes** — create/update/write rules that pass an ownership check but never validate fields (`request.resource.data.keys().hasOnly(...)`, `request.resource.data.diff(resource.data).affectedKeys()...`, or explicit field checks). Medium confidence. Guidance specifically calls out `role`, `plan`, `credits`, `isPaid`, `price`, and similar fields that must stay server-controlled.
-  - **Missing referenced rules files** — `firebase.json` points Firestore or Storage rules at a path that is not present in the scanned repo/archive, so `firebase deploy` may fail or leave old live rules in place.
-  - **Helper expansion and comments** — simple `function` helpers are expanded before judging a condition (for example `isOwner(userId)` or `signedIn()`), and comments are ignored so commented-out rules are not flagged.
-  - **Limits** — rules are parsed statically; NLeaks does not run the Firebase emulator, fetch live deployed rules, verify composite indexes, or audit Firebase Auth, App Check, Cloud Functions IAM, or app-specific payment logic. Complex conditions or custom helpers that do not match the recognized patterns may be missed or need a manual read.
+- **Firebase Security Rules (Firestore and Storage)**, static audit of `firestore.rules`, `storage.rules`, and any custom rules paths referenced by `firebase.json` (single object or array entries). Findings are filed under Access & auth:
+  - **Always-open rules**, `allow read, write: if true;` (or no condition, `1 == 1`, or an `|| true` branch). Write-capable rules are critical; read-only rules are high.
+  - **Firebase test-mode dates**, `request.time < timestamp.date(...)` (or equivalent). While the date is in the future anyone can use the path; afterwards real users are locked out.
+  - **Sign-in-only rules**, conditions equivalent to `request.auth != null` on paths that carry data. Any account can pass, so one signed-in user can reach another user's documents or files.
+  - **Missing ownership checks**, user-scoped paths such as `/users/{userId}`, `/profiles/{userId}`, or Storage `/users/{userId}/...` whose condition never compares `request.auth.uid` with the path's user id. Admin custom-claim checks (`request.auth.token.admin`, roles/permissions claims) are treated as intentional gating.
+  - **Unvalidated Firestore client writes**, create/update/write rules that pass an ownership check but never validate fields (`request.resource.data.keys().hasOnly(...)`, `request.resource.data.diff(resource.data).affectedKeys()...`, or explicit field checks). Medium confidence. Guidance specifically calls out `role`, `plan`, `credits`, `isPaid`, `price`, and similar fields that must stay server-controlled.
+  - **Missing referenced rules files**, `firebase.json` points Firestore or Storage rules at a path that is not present in the scanned repo/archive, so `firebase deploy` may fail or leave old live rules in place.
+  - **Helper expansion and comments**, simple `function` helpers are expanded before judging a condition (for example `isOwner(userId)` or `signedIn()`), and comments are ignored so commented-out rules are not flagged.
+  - **Limits**, rules are parsed statically; NLeaks does not run the Firebase emulator, fetch live deployed rules, verify composite indexes, or audit Firebase Auth, App Check, Cloud Functions IAM, or app-specific payment logic. Complex conditions or custom helpers that do not match the recognized patterns may be missed or need a manual read.
 
-### Category 02 — Secrets & history (repo)
+### Category 02, Secrets & history (repo)
 
 **Secret patterns and config checks**
 
@@ -156,7 +160,7 @@ Repository scans are fully static.
 - JWTs and hardcoded passwords are inspected; publishable/public-by-design keys are excluded.
 - Secret-like names behind public env prefixes (`NEXT_PUBLIC_`, `VITE_`, `REACT_APP_`, etc.) are flagged because those values ship to every browser.
 - Committed `.env` files are flagged unless they contain only placeholders/examples. A `.gitignore` check reports whether env files are covered.
-- **Hardcoded secret fallbacks** — `process.env.SECRET || "literal"`, `??` fallbacks, `import.meta.env.*`, `Deno.env.get(...)`, `env.SECRET`, and Python `os.environ.get("SECRET", "literal")` where the env name looks secret-like (`SECRET`, `PRIVATE_KEY`, `API_KEY`, `ACCESS_KEY`, `AUTH_TOKEN`, `PASSWORD`, `JWT`, `SESSION`, `COOKIE`, `SIGNING`, `ENCRYPTION`, `WEBHOOK`, `CRON`, `SERVICE_ROLE`, `DSN`) and is not under a public prefix. JWT/session/cookie/encryption/password/signing/service-role fallbacks are critical; others high. Literal values are masked in evidence.
+- **Hardcoded secret fallbacks**, `process.env.SECRET || "literal"`, `??` fallbacks, `import.meta.env.*`, `Deno.env.get(...)`, `env.SECRET`, and Python `os.environ.get("SECRET", "literal")` where the env name looks secret-like (`SECRET`, `PRIVATE_KEY`, `API_KEY`, `ACCESS_KEY`, `AUTH_TOKEN`, `PASSWORD`, `JWT`, `SESSION`, `COOKIE`, `SIGNING`, `ENCRYPTION`, `WEBHOOK`, `CRON`, `SERVICE_ROLE`, `DSN`) and is not under a public prefix. JWT/session/cookie/encryption/password/signing/service-role fallbacks are critical; others high. Literal values are masked in evidence.
 - **Masking:** findings keep only a short prefix/suffix or key name.
 
 **Editor/MCP/AI configs with live credentials**
@@ -167,9 +171,9 @@ Flagged when they contain values for token/key/secret/password/authorization/pri
 
 **Local artifacts and leftovers**
 
-- SQLite/local databases (`*.sqlite`, `*.sqlite3`, `*.db`, `*.db3`) — high severity under public/static/deployed folders, medium elsewhere.
-- OS junk (`.DS_Store`, `Thumbs.db`, `desktop.ini`) — one low-severity finding.
-- **Weak `.gitignore`** — reports missing `.env`, `.env.local` (medium if env files are uncovered) and `node_modules`, `.DS_Store`, `*.sqlite`/`*.db` (low otherwise). Missing `.gitignore` is noted as a check, not a finding.
+- SQLite/local databases (`*.sqlite`, `*.sqlite3`, `*.db`, `*.db3`), high severity under public/static/deployed folders, medium elsewhere.
+- OS junk (`.DS_Store`, `Thumbs.db`, `desktop.ini`), one low-severity finding.
+- **Weak `.gitignore`**, reports missing `.env`, `.env.local` (medium if env files are uncovered) and `node_modules`, `.DS_Store`, `*.sqlite`/`*.db` (low otherwise). Missing `.gitignore` is noted as a check, not a finding.
 
 **Git history secrets**
 
@@ -178,21 +182,21 @@ Flagged when they contain values for token/key/secret/password/authorization/pri
 - Secrets are masked; at most 8 history findings are emitted.
 - If `.git` is absent (GitHub archive/default zip), says no history was supplied. If packs exist, says packed history was not unpacked.
 
-### Category 03 — Public exposure (repo)
+### Category 03, Public exposure (repo)
 
 Always **skipped** with a clear reason; security headers, public API docs, GraphQL introspection, debug paths, backups, and health endpoints cannot be checked without a live URL.
 
-### Category 04 — Risky code & dependencies (repo)
+### Category 04, Risky code & dependencies (repo)
 
-- **Raw SQL built from strings** — string-interpolated or concatenated SQL in `query`/`execute`/`raw` calls, `$queryRawUnsafe`, Python f-strings/`%`/`.format()`, and template variables passed to a query method. Findings land under **Risky code & dependencies** (`code`), with critical severity when request data is near and high otherwise. (Legacy findings stored under `database` migrate here on read.)
-- **Dynamic code execution** — `eval()`, `new Function()`, `vm.runInContext`/`runInNewContext`/`runInThisContext`, string callbacks to `setTimeout`/`setInterval`, and shell commands built by joining strings. Critical when request data is nearby, high for shell strings, medium otherwise. JS/TS comments are masked first.
-- **Server-side request forgery (SSRF)** — server-side `fetch`/axios/got/ky/undici/node http(s)/Python requests/urllib/httpx/aiohttp calls whose URL comes directly from the request, from a destructured request value, or from a tracked variable assigned from the request. URLs built around a fixed host (e.g. `https://graph.instagram.com/${id}`) are not flagged.
-- **Weak password hashing** — MD5 or SHA-1 used on passwords (high); unsalted SHA-256/SHA-512 (medium); bcrypt cost below 10 (medium). Argon2 and bcrypt cost 10+ are left alone.
-- **Unbounded deletes and updates** — `DELETE FROM`/`UPDATE … SET` without a `WHERE` clause and `TRUNCATE` in `.sql` files (high); SQL strings inside code without `WHERE`/`TRUNCATE` (medium); Prisma `deleteMany`/`updateMany` with no `where` and Mongoose `remove`/`deleteMany` with an empty `{}` filter. Seed/fixture/mock/script/migration paths are excluded.
-- **Upload validation gaps** — handlers using `multer`, `busboy`, `formidable`, `FileInterceptor`, `request.files`, or `formData().get("file"|"image"|…)` are checked for a size cap, a MIME/extension allowlist, and a magic-byte/first-bytes check. A missing size cap or type allowlist is flagged (high when there is no type allowlist, medium when only the size cap is missing); size + declared type but no magic-byte check is medium. Saving uploads under `public/` or `static/` (especially with the original filename) is flagged separately.
-- **Raw HTML / XSS sinks** — `dangerouslySetInnerHTML`, `.innerHTML`/`.outerHTML`, `insertAdjacentHTML`, `document.write`, and `rehypeRaw` in Markdown pipelines. Only flagged when the value references request, form, database, message, comment, document, or LLM/AI content. Literal strings, `application/ld+json` JSON-LD blocks, and values passed through an actual sanitizer call (`DOMPurify.sanitize(...)`, `sanitizeHtml(...)`, etc.) are exempt — a bare sanitizer import is not enough to hide a raw sink.
-- **Weakened build configs** — Next.js `typescript.ignoreBuildErrors` (high), `eslint.ignoreDuringBuilds`, wildcard `images.remotePatterns`/`images.domains`, `images.dangerouslyAllowSVG`, `productionBrowserSourceMaps`, and Vite/Astro/Rollup/Svelte/Nuxt `sourcemap: true|"hidden"|"inline"` (medium).
-- **Open redirects** — `redirect(...)`, `NextResponse.redirect`, `Response.redirect`, `res.redirect(...)`, `window.location =`, and `location.assign(...)` whose destination comes from request query/params/body or a redirect parameter (`next`, `returnTo`, `redirect_uri`, `callbackUrl`, etc.) without a relative-path/origin/allowlist guard. Literal prefixes such as `redirect("/login?next=" + …)` are not flagged.
+- **Raw SQL built from strings**, string-interpolated or concatenated SQL in `query`/`execute`/`raw` calls, `$queryRawUnsafe`, Python f-strings/`%`/`.format()`, and template variables passed to a query method. Findings land under **Risky code & dependencies** (`code`), with critical severity when request data is near and high otherwise. (Legacy findings stored under `database` migrate here on read.)
+- **Dynamic code execution**, `eval()`, `new Function()`, `vm.runInContext`/`runInNewContext`/`runInThisContext`, string callbacks to `setTimeout`/`setInterval`, and shell commands built by joining strings. Critical when request data is nearby, high for shell strings, medium otherwise. JS/TS comments are masked first.
+- **Server-side request forgery (SSRF)**, server-side `fetch`/axios/got/ky/undici/node http(s)/Python requests/urllib/httpx/aiohttp calls whose URL comes directly from the request, from a destructured request value, or from a tracked variable assigned from the request. URLs built around a fixed host (e.g. `https://graph.instagram.com/${id}`) are not flagged.
+- **Weak password hashing**, MD5 or SHA-1 used on passwords (high); unsalted SHA-256/SHA-512 (medium); bcrypt cost below 10 (medium). Argon2 and bcrypt cost 10+ are left alone.
+- **Unbounded deletes and updates**, `DELETE FROM`/`UPDATE … SET` without a `WHERE` clause and `TRUNCATE` in `.sql` files (high); SQL strings inside code without `WHERE`/`TRUNCATE` (medium); Prisma `deleteMany`/`updateMany` with no `where` and Mongoose `remove`/`deleteMany` with an empty `{}` filter. Seed/fixture/mock/script/migration paths are excluded.
+- **Upload validation gaps**, handlers using `multer`, `busboy`, `formidable`, `FileInterceptor`, `request.files`, or `formData().get("file"|"image"|…)` are checked for a size cap, a MIME/extension allowlist, and a magic-byte/first-bytes check. A missing size cap or type allowlist is flagged (high when there is no type allowlist, medium when only the size cap is missing); size + declared type but no magic-byte check is medium. Saving uploads under `public/` or `static/` (especially with the original filename) is flagged separately.
+- **Raw HTML / XSS sinks**, `dangerouslySetInnerHTML`, `.innerHTML`/`.outerHTML`, `insertAdjacentHTML`, `document.write`, and `rehypeRaw` in Markdown pipelines. Only flagged when the value references request, form, database, message, comment, document, or LLM/AI content. Literal strings, `application/ld+json` JSON-LD blocks, and values passed through an actual sanitizer call (`DOMPurify.sanitize(...)`, `sanitizeHtml(...)`, etc.) are exempt, a bare sanitizer import is not enough to hide a raw sink.
+- **Weakened build configs**, Next.js `typescript.ignoreBuildErrors` (high), `eslint.ignoreDuringBuilds`, wildcard `images.remotePatterns`/`images.domains`, `images.dangerouslyAllowSVG`, `productionBrowserSourceMaps`, and Vite/Astro/Rollup/Svelte/Nuxt `sourcemap: true|"hidden"|"inline"` (medium).
+- **Open redirects**, `redirect(...)`, `NextResponse.redirect`, `Response.redirect`, `res.redirect(...)`, `window.location =`, and `location.assign(...)` whose destination comes from request query/params/body or a redirect parameter (`next`, `returnTo`, `redirect_uri`, `callbackUrl`, etc.) without a relative-path/origin/allowlist guard. Literal prefixes such as `redirect("/login?next=" + …)` are not flagged.
 - **Supply chain / lockfile checks** (filed under **Risky code & dependencies** with `dep-` finding IDs; legacy `keys-` supply-chain IDs are migrated to `dep-` when reports are read):
   - Reads `package-lock.json` (v2/v3 `packages` and older `dependencies`), `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock`, and `bun.lock`. Root project and workspace entries are skipped. Lockfile preference: `package-lock.json`, shrinkwrap, pnpm, yarn, bun. Up to 2,500 unique packages.
   - **Typosquats/lookalikes:** compares package names against a popular-package reference list for names within one edit (including adjacent transposition) and at least 5 characters. Direct dependencies are high severity, transitive medium. Known safe near-misses (e.g. `preact`, `fastify`) and scoped packages are ignored.
@@ -201,15 +205,15 @@ Always **skipped** with a clear reason; security headers, public API docs, Graph
   - **Offline mode:** `scanSupplyChain(..., { offline: true })` skips registry and OSV calls and reports that lookups were skipped. Injectable `existsImpl`, `queryOsv`, and `fetchImpl` are used in tests.
   - When no lockfile exists, the checks explain that CVEs, typosquats, and unresolvable packages could not be checked.
 
-### Category 05 — Missing indexes (repo)
+### Category 05, Missing indexes (repo)
 
 - **Prisma** schemas: models, relations, compound keys, MySQL skip, single/composite/prefix index coverage.
 - **SQL migrations:** `CREATE TABLE`, `ALTER TABLE … REFERENCES`, constraint names, inline references, quoted identifiers, and existing indexes/unique constraints.
 - **Drizzle `pgTable`** definitions: columns, references, indexes, composite indexes.
-- Raw SQL string interpolation is no longer part of this category — it is reported under **Risky code & dependencies** (`code`).
+- Raw SQL string interpolation is no longer part of this category, it is reported under **Risky code & dependencies** (`code`).
 - If no schema files are found, the category is marked **skipped** with a clear reason.
 
-### Category 06 — Forms, webhooks & email (repo)
+### Category 06, Forms, webhooks & email (repo)
 
 - Webhooks that skip signature verification, parse JSON before verifying, or check a signature against an already-parsed body.
 - **Webhook idempotency:** signed webhook handlers that never store/dedupe an event id, use an upsert, `ON CONFLICT`, `INSERT IGNORE`, `skipDuplicates`, a unique event-id lookup, etc. Comments are ignored when looking for dedupe code. (Medium severity; provider retries can duplicate credits, emails, or access changes.)
@@ -238,10 +242,10 @@ Every finding (new or legacy) contains:
 | `fixCode` + `fixLanguage` | Copy-pasteable example fix when available. |
 | `evidence` | `{ file, line?, snippet? }`; secrets and live response values are masked or omitted. |
 | `confidence` | `high`, `medium`, or `low`. Static route checks are explicitly medium confidence. |
-| `severityNote` | One-sentence plain-English meaning of the severity, e.g. “Critical — someone can take over data, money, or accounts without special access.” |
+| `severityNote` | One-sentence plain-English meaning of the severity, e.g. “Critical, someone can take over data, money, or accounts without special access.” |
 | `blastRadius` | Plain-English description of who is affected and how far the damage spreads. Each finding supplies its own; legacy findings get category/severity defaults. |
 | `playbook` | Exactly three concise remediation steps. |
-| `fixPrompt` | A tightly scoped prompt for Cursor, Claude Code, or OpenCode. It names this one finding, its severity, its location (`file:line`), one change, one guardrail, and one verification step, says not to refactor unrelated code, and always ends with: `Before editing, confirm you will not modify unrelated routes, auth middleware, database migrations, or existing tests.` |
+| `fixPrompt` | A tightly scoped starting point for Cursor, Claude Code, or OpenCode that needs review and tests. It names this one finding, its severity, its location (`file:line`), one change, one guardrail, and one verification step, says not to refactor unrelated code, and always ends with: `Before editing, confirm you will not modify unrelated routes, auth middleware, database migrations, or existing tests.` It is not an automatic or guaranteed fix. |
 | `fingerprint` | 16-hex hash of `category + title + evidence file path` (line numbers ignored) used to compare scans. |
 | `comparison` | Optional `"new"` or `"existing"`, present only when a previous completed scan exists. |
 
@@ -257,10 +261,10 @@ Category status is `skipped` when the category could not run, `fail` when it con
 
 Severities:
 
-- **Critical** — someone can take over data, money, or accounts without special access. Block launch.
-- **High** — a serious breach or outage is likely if this ships. Fix before launch.
-- **Medium** — a real weakness that usually needs an extra condition or step to exploit. Fix soon.
-- **Low** — minor hygiene or defense-in-depth gap. Worth cleaning up.
+- **Critical**, someone can take over data, money, or accounts without special access. Block launch.
+- **High**, a serious breach or outage is likely if this ships. Fix before launch.
+- **Medium**, a real weakness that usually needs an extra condition or step to exploit. Fix soon.
+- **Low**, minor hygiene or defense-in-depth gap. Worth cleaning up.
 
 ---
 
@@ -315,7 +319,7 @@ Severities:
 }
 ```
 
-The report is available as JSON at `GET /api/scans/:id`, as a polished PDF handoff at `GET /api/scans/:id/export.pdf`, as Markdown at `GET /api/scans/:id/export.md`, or as a redacted shareable summary at `GET /api/scans/:id/summary` (verdict, severity counts, and coverage only — no target, paths, findings, or report ID). The PDF is written in plain English for a developer or AI coding tool and includes the verdict, top priorities, coverage, every issue and fix with masked evidence, suggested code, 3-step playbooks, and copy-paste AI fix prompts. Markdown includes coverage, skipped/partial categories, the comparison summary and archive-rename warning, severity notes, blast radius, 3-step playbooks, Fix Prompts, and `· NEW` markers.
+The report is available as JSON at `GET /api/scans/:id`, as a polished PDF handoff at `GET /api/scans/:id/export.pdf`, as Markdown at `GET /api/scans/:id/export.md`, or as a redacted shareable summary at `GET /api/scans/:id/summary` (verdict, severity counts, and coverage only, no target, paths, findings, or report ID). The PDF is written in plain English for a developer or AI coding tool and includes the verdict, top priorities, coverage, every issue and fix with masked evidence, suggested code, 3-step playbooks, and scoped AI fix prompts that need review and tests. Missing-index findings are labeled Hygiene. Markdown includes coverage, skipped/partial categories, the comparison summary and archive-rename warning, severity notes, blast radius, 3-step playbooks, Fix Prompts with a review-and-test caveat, Hygiene labels, and `· NEW` markers.
 
 The `/demo` report is a hand-written sample normalized through the same pipeline so it displays all current fields and UI. It also includes a fictional previous scan so the comparison banner (`new` / `still open` / `resolved`) and `New since last scan` / `Seen in last scan` chips are visible without running a scan.
 
@@ -323,11 +327,11 @@ The `/demo` report is a hand-written sample normalized through the same pipeline
 
 ## Web UI
 
-- **Landing page:** what the six categories cover, live vs repo scope, safety points, and honest limits.
+- **Landing page:** the five security checks plus one database-hygiene check, live vs repo scope, safety points, availability status, and honest limits.
 - **Scan page:** live progress events while a scan runs.
 - **Report view:** verdict banner, partial-coverage banner when categories were skipped or only partly checked, optional comparison banner (including renamed-archive warning), per-category statuses/checklists, finding cards, and a **Copy redacted summary** action.
-- **Finding card:** severity, confidence, new/existing chip, what/why/fix, code panel, severity note, blast radius, 3-step playbook, and a copyable Fix Prompt.
-- **PDF handoff:** polished plain-English document for a developer or AI coding tool, with the verdict, top priorities, every issue and fix, masked evidence, suggested code, and copy-paste AI prompts.
+- **Finding card:** severity, confidence, new/existing chip, Hygiene label for missing-index findings, what/why/fix, code panel, severity note, blast radius, 3-step playbook, and a copyable Fix Prompt with a review-and-test caveat.
+- **PDF handoff:** polished plain-English document for a developer or AI coding tool, with the verdict, top priorities, every issue and fix, masked evidence, suggested code, Hygiene labels, and scoped AI prompts that need review and tests.
 - **Markdown export:** self-contained text report for sharing or pasting into an issue.
 - **Redacted summary:** one-click copy (or `/api/scans/:id/summary`) of the verdict, severity counts, and coverage `X/6` with no target, paths, findings, or report ID.
 
@@ -354,7 +358,7 @@ Configuration: `PORT` (3000), `HOST` (0.0.0.0), `NLEAKS_DB_PATH` (`./data/nleaks
 
 ## Honest limits
 
-- NLeaks is not a penetration test and does not replace code review. A clean report means these specific checks found nothing.
+- NLeaks is not a penetration test and does not replace code review. A clean report means these specific checks found nothing. Missing indexes is database hygiene, not a leak or security issue.
 - Live scans only see what is public and only request the paths listed in this document; probes do not crawl the whole site.
 - Static checks are heuristics. A finding means NLeaks did not see the protection in the code it read. Each finding includes evidence so you can confirm it.
 - GitHub archives omit `.git`, and uploaded zips only contain history if you include `.git`. Packed Git history is not unpacked.

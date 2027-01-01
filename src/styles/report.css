@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NLeaks — report: finding cards, code panels, verdict, categories
+   NLeaks, report: finding cards, code panels, verdict, categories
    ========================================================================== */
 
 /* ---------- Severity tokens ---------- */
@@ -65,6 +65,28 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
+}
+
+.hygiene-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(78, 93, 190, 0.13);
+  color: #3f4b9a;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.cat-hygiene-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #3f4b9a;
 }
 
 .confidence-chip {
@@ -215,6 +237,21 @@
 
 .fix-panel .code-panel.prompt-panel {
   background: #101a26;
+}
+
+.prompt-caveat {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.prompt-caveat svg {
+  flex: none;
+  margin-top: 1px;
 }
 
 .confidence-note {

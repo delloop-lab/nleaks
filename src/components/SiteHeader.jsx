@@ -14,7 +14,7 @@ export default function SiteHeader() {
   return (
     <header className="site-header">
       <div className="container header-inner">
-        <Link to="/" className="brand" aria-label="NLeaks home — beta">
+        <Link to="/" className="brand" aria-label="NLeaks home, beta">
           <img
             src="/logo.png"
             alt=""

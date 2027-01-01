@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NLeaks — landing: hero, scanner, specimen, checks, how, anatomy, trust
+   NLeaks, landing: hero, scanner, specimen, checks, how, anatomy, trust
    ========================================================================== */
 
 /* ---------- Hero ---------- */
@@ -54,11 +54,32 @@
 }
 
 .hero-lede {
-  margin: 0 0 32px;
+  margin: 0 0 14px;
   max-width: 52ch;
   font-size: 17.5px;
   line-height: 1.62;
   color: var(--ink-2);
+}
+
+.hero-status,
+.hero-contact {
+  margin: 0 0 8px;
+  max-width: 52ch;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.hero-status a,
+.hero-contact a {
+  color: var(--teal-deep);
+  font-weight: 600;
+  text-underline-offset: 2px;
+}
+
+.hero-contact {
+  margin-bottom: 26px;
+  color: var(--muted);
 }
 
 .scan-anchor {
@@ -567,6 +588,17 @@
   color: var(--ink-2);
 }
 
+.section-note {
+  margin: -22px 0 28px;
+  padding: 11px 15px;
+  border-left: 3px solid var(--teal-deep);
+  border-radius: 0 10px 10px 0;
+  background: rgba(18, 181, 176, 0.075);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
 /* ---------- Checks ---------- */
 
 .checks {
@@ -629,6 +661,22 @@
   font-size: 32px;
   line-height: 1.05;
   letter-spacing: -0.01em;
+}
+
+.check-kind {
+  display: inline-block;
+  margin-left: 9px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--tone-soft);
+  color: var(--tone);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  vertical-align: middle;
 }
 
 .check-lead {

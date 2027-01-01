@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 
 export default function NotFound() {
   useEffect(() => {
-    document.title = 'Page not found — NLeaks';
+    document.title = 'Page not found · NLeaks';
   }, []);
 
   return (
@@ -13,7 +13,7 @@ export default function NotFound() {
         <div className="state-card">
           <p className="eyebrow">
             <span className="eyebrow-dot is-muted" aria-hidden="true" />
-            404 — nothing leaked here
+            404, nothing leaked here
           </p>
           <h1 className="display">This page took a <em>wrong turn.</em></h1>
           <div className="state-body">

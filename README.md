@@ -1,21 +1,25 @@
-# NLeaks — pre-launch security & hygiene auditor
+# NLeaks, pre-launch security & hygiene auditor
 
 [![CI](https://github.com/delloop-lab/nleaks/actions/workflows/ci.yml/badge.svg)](https://github.com/delloop-lab/nleaks/actions/workflows/ci.yml)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-orange.svg)](./LICENSE)
 
-[![NLeaks — find what's leaking before launch day](docs/hero.png)](https://nleaks-waitlist.vercel.app/)
+[![NLeaks, find what's leaking before launch day](docs/hero.png)](https://nleaks-waitlist.vercel.app/)
 
-**Find what’s leaking before launch day.** NLeaks checks vibe-coded apps for open APIs, leaked keys, missing auth, unsafe generated code, and silent form failures — before real users find them.
+**Find what’s leaking before launch day.** NLeaks checks vibe-coded apps for open APIs, leaked keys, missing auth, unsafe generated code, and silent form failures, before real users find them.
+
+**Read-only, and not a penetration test.** Live checks send GET, HEAD, and OPTIONS only. They never log in, submit forms, or try to exploit findings.
 
 [**Join the hosted beta waitlist**](https://tally.so/r/Z9l96v) · [**Try self-hosted v0.1.0**](https://github.com/delloop-lab/nleaks/releases/tag/v0.1.0) · [**Visit the landing page**](https://nleaks-waitlist.vercel.app/)
 
-NLeaks is a dead-simple pre-launch security and hygiene auditor for solo builders and small teams. Point it at a live URL, a public GitHub repo, or upload a `.zip` of your code, and it checks the six areas that quietly break launches — and tells you exactly how to fix each finding.
+NLeaks is a dead-simple pre-launch security and hygiene auditor for solo builders and small teams. Point it at a live URL, a public GitHub repo, or upload a `.zip` of your code, and it runs five security checks plus one database-hygiene check for missing indexes. Missing indexes is not a leak or security issue. Every finding is explained in plain English with evidence and a suggested fix.
 
-> **Hosted beta coming soon.** The hosted version isn’t live yet — [join the waitlist](https://tally.so/r/Z9l96v) for early access. Prefer to run it yourself? The self-hosted **v0.1.0** release is available now.
+> **Hosted beta coming soon.** The hosted version isn’t live yet: [join the waitlist](https://tally.so/r/Z9l96v) for early access. Prefer to run it yourself? The self-hosted **v0.1.0** release is available now.
+>
+> Prefer email? Want an early hosted-beta invite? Write to [lou@novitagroup.com](mailto:lou@novitagroup.com).
 
 ## Validation baseline
 
-NLeaks publishes its benchmark harness and latest results in [`benchmarks/`](./benchmarks/README.md). The current synthetic baseline covers 2 vulnerable apps and 2 clean controls: 10 expected issues, 10 caught, 0 unexpected findings. That checks the designed cases and regression behavior — not real-world accuracy. Next step: evaluate against independent real applications with known issues and clean samples.
+NLeaks publishes its benchmark harness and latest results in [`benchmarks/`](./benchmarks/README.md). The current synthetic baseline covers 2 vulnerable apps and 2 clean controls: 10 expected issues, 10 caught, 0 unexpected findings. That checks the designed cases and regression behavior, not real-world accuracy. Next step: evaluate against independent real applications with known issues and clean samples.
 
 See [`benchmarks/results/latest.md`](./benchmarks/results/latest.md) for the full scorecard. Run it yourself with `npm run benchmark`.
 
@@ -25,12 +29,12 @@ See [`benchmarks/results/latest.md`](./benchmarks/results/latest.md) for the ful
 | 02 | **Secrets & history** | Live URL + Repo | Hardcoded provider keys (Stripe, OpenAI, Anthropic, GitHub, AWS, Supabase service-role, and more), database URLs with passwords, private keys, generic high-entropy secrets, secret-like env names behind public prefixes (`NEXT_PUBLIC_`, `VITE_`, `REACT_APP_`, …), committed `.env` files. **Live:** secrets in returned HTML, inline/external JS and CSS bundles, exposed `.env` and `.git`, public source maps. **Repo:** hardcoded secret fallbacks like `process.env.JWT_SECRET || "dev-secret"`, leftover agent/MCP/editor configs with tokens, `.DS_Store`, local SQLite dumps, weak `.gitignore`, secrets in Git history. |
 | 03 | **Public exposure** | Live URL only | Missing/weak security headers (CSP, HSTS, X-Frame-Options/`frame-ancestors`, nosniff, Referrer-Policy), public API docs / Swagger / OpenAPI specs, open GraphQL introspection (read-only GET query), debug/profiler endpoints, downloadable backup dumps and old env files, health/status endpoints leaking internals. Repo scans mark this category skipped. |
 | 04 | **Risky code & dependencies** | Repo only | Raw SQL built from strings, `eval`/`new Function`/dynamic execution, SSRF from request-controlled URLs, weak password hashing, unbounded `DELETE`/`UPDATE` without `WHERE`, `TRUNCATE`, Prisma/Mongoose empty-filter deletes, upload handlers missing size/type/magic-byte validation or writing into public folders, raw HTML/XSS sinks fed by dynamic content, weakened Next.js/Vite build configs (ignored type/lint errors, wildcard image hosts, SVG allowed, public source maps), open redirects, plus lockfile CVEs from OSV, typosquat names, and unresolvable versions. Live scans mark this category skipped. |
-| 05 | **Missing indexes** | Repo only | Foreign keys with no covering index in Prisma schemas, SQL migrations, or Drizzle `pgTable` definitions. Live scans mark this category skipped. |
+| 05 | **Missing indexes (Hygiene)** | Repo only | Database hygiene, not a leak or security issue. Foreign keys with no covering index in Prisma schemas, SQL migrations, or Drizzle `pgTable` definitions. Live scans mark this category skipped. |
 | 06 | **Forms, webhooks & email** | Live URL + Repo | Webhook handlers that skip signature verification, parse JSON before verifying, or have no idempotency/replay guard; deduping webhook handlers whose schema has no unique constraint on the provider event id (Prisma `@unique`/`@@unique`, SQL `UNIQUE`, Drizzle); client `fetch` POSTs that show "sent" without checking `response.ok`; ignored Supabase/Resend errors; empty catch blocks; `<form>` and `fetch` targets with no matching API route; leftover `localhost` URLs; live form actions probed read-only; SPF, DMARC, and MX email DNS records. |
 
-Every finding explains **what** was found, **why** it matters, **how to fix it** (with code), the **evidence**, and a **confidence** level. Findings also carry a plain-English **severity note**, **blast radius**, **3-step remediation playbook**, and a tightly scoped **Fix Prompt** for Cursor / Claude Code / OpenCode. Reports are written in plain English and sorted by severity.
+Every finding explains **what** was found, **why** it matters, **how to fix it** (with code), the **evidence**, and a **confidence** level. Findings also carry a plain-English **severity note**, **blast radius**, **3-step remediation playbook**, and a tightly scoped **Fix Prompt** for Cursor / Claude Code / OpenCode. A Fix Prompt is a scoped starting point that needs review and tests, not an automatic or guaranteed fix. Reports are written in plain English and sorted by severity. Missing-index findings are labeled **Hygiene** in report cards, PDF export, and Markdown export.
 
-Download the whole report as a polished plain-English **PDF handoff** for a developer or AI coding tool, or as Markdown. The PDF opens with the verdict and top priorities, then walks through every issue and fix with masked evidence, suggested code, and copy-paste AI prompts.
+Download the whole report as a polished plain-English **PDF handoff** for a developer or AI coding tool, or as Markdown. The PDF opens with the verdict and top priorities, then walks through every issue and fix with masked evidence, suggested code, and scoped AI prompts that need review and tests.
 
 No signup. No install. No SDK. Scans are stored behind unguessable IDs.
 
@@ -98,30 +102,30 @@ Copy `.env.example` to `.env` if you want to change the defaults. The server loa
 
 ## How it works
 
-- **Frontend:** React 19 + Vite 6 + React Router 7. Warm editorial design with Instrument Serif, DM Sans, and JetBrains Mono (bundled locally via Fontsource — no external font requests).
-- **Backend:** Node ESM + Express 4. SQLite via the built-in `node:sqlite` (`DatabaseSync`) — no native build step. Outbound requests use `undici` with a guarded DNS lookup.
+- **Frontend:** React 19 + Vite 6 + React Router 7. Warm editorial design with Instrument Serif, DM Sans, and JetBrains Mono (bundled locally via Fontsource, no external font requests).
+- **Backend:** Node ESM + Express 4. SQLite via the built-in `node:sqlite` (`DatabaseSync`), no native build step. Outbound requests use `undici` with a guarded DNS lookup.
 - **Scanner modules** (`server/scanner/`):
-  - `repo.js` — loads files from a `.zip` (skipping `node_modules`, build output, binaries; guarding against zip-slip) or a public GitHub archive. Keeps lockfiles and artifact metadata (`.DS_Store`, SQLite dumps). Reads `.git` loose objects (zlib-decoded), reflogs, `COMMIT_EDITMSG`, and `ORIG_HEAD`, and marks packed history as a limitation.
-  - `secrets.js` — provider key formats, private keys, DB URLs, JWTs, generic secret detection, secret-like names behind public env prefixes, and committed `.env` files. **Secrets are masked in evidence before a report is ever stored.**
-  - `auth.js` — static access-control analysis for Next.js middleware, per-route auth checks, Express global middleware, FastAPI/Flask dependencies, Supabase RLS, and public service-role keys; plus ownership/IDOR checks on authenticated handlers, Server Action and RSC loader auth, cron route protection, and hardcoded secret fallbacks. Middleware/global guards suppress only missing-auth findings; ownership checks still run. Static auth findings are labelled **medium confidence**.
-  - `access.js` — always-true RLS and storage policies, public storage buckets, routes that trust request-body `role`/`price`/`credits`/owner fields, signed webhooks without duplicate-event protection, and cross-checks of deduping webhook handlers against Prisma/SQL/Drizzle schema unique constraints on event ids.
-  - `firebase.js` — static Firebase Security Rules audit for Firestore and Storage. Reads `firestore.rules`, `storage.rules`, and custom paths referenced by `firebase.json` (including missing referenced files); expands simple helper functions, masks comments, and flags always-open rules, Firebase test-mode dates, sign-in-only rules, user-scoped paths without a `request.auth.uid` ownership check, and Firestore create/update rules with no field validation. The emulator and live deployed rules are not run.
-  - `static-security.js` — raw SQL string interpolation, `eval`/`new Function`/string timers/shell concatenation, SSRF from request-controlled URLs, weak password hashing, unbounded `DELETE`/`UPDATE`/`TRUNCATE` and empty-filter Prisma/Mongoose bulk calls, upload validation gaps and public-folder writes, dangerous HTML/XSS sinks, weakened Next.js/Vite build configs, and open redirects. Findings are filed under **Risky code & dependencies** (`code`).
-  - `hygiene.js` — live credentials in agent/MCP/editor configs, local SQLite dumps, OS junk files, and weak `.gitignore` coverage.
-  - `history.js` — secrets in `.git` loose objects, reflogs, and commit messages.
-  - `supply-chain.js` — lockfile parsing (npm, pnpm, yarn, bun), typosquat names, npm registry resolution checks, and OSV vulnerability advisories (offline/injectable for tests). Findings are filed under **Risky code & dependencies** (`code`) with `dep-` IDs; legacy `keys-` supply-chain IDs are migrated to `dep-` when reports are read.
-  - `database.js` — Prisma, SQL migration, and Drizzle parsers for foreign keys without covering indexes only.
-  - `forms.js` — webhook signature/raw-body checks, `response.ok` checks on form `fetch` calls, ignored Supabase/Resend errors, empty catches, `<form>`/`fetch` targets with no matching API route, and leftover `localhost` URLs in production code.
-  - `dns.js` — SPF, DMARC, and MX record checks for the email domain behind a live site (pure classifiers + injected resolvers for tests). Skipped for IPs, localhost, reserved names, and shared hosting subdomains.
-  - `live.js` — live-site orchestration across six categories: auth probes, HTTPS/cookies, live secrets, exposure checks, forms, and DNS; reports risky code and database categories as **skipped** with honest reasons.
-  - `live-extras.js` — public exposure checks (security headers, API docs/Swagger, GraphQL introspection, debug endpoints, backup dumps, health payloads) plus CORS/rate-limit headers (`auth`) and source maps (`keys`).
-  - `compare.js` — fingerprints findings and compares a scan to the previous completed scan for the same target (`new` / `existing` / `resolved`).
-  - `utils.js` — shared helpers, `findingBase`, `normalizeFinding` (severity note, blast radius, 3-step playbook, Fix Prompt with the exact pre-edit guardrail, fingerprint), and severity sorting.
-  - `safe-fetch.js` — SSRF guard (public IPs only unless `NLEAKS_ALLOW_PRIVATE=true`), GET/HEAD/OPTIONS only, redirect re-validation, byte limits, timeouts, and a read-only user agent.
+  - `repo.js`, loads files from a `.zip` (skipping `node_modules`, build output, binaries; guarding against zip-slip) or a public GitHub archive. Keeps lockfiles and artifact metadata (`.DS_Store`, SQLite dumps). Reads `.git` loose objects (zlib-decoded), reflogs, `COMMIT_EDITMSG`, and `ORIG_HEAD`, and marks packed history as a limitation.
+  - `secrets.js`, provider key formats, private keys, DB URLs, JWTs, generic secret detection, secret-like names behind public env prefixes, and committed `.env` files. **Secrets are masked in evidence before a report is ever stored.**
+  - `auth.js`, static access-control analysis for Next.js middleware, per-route auth checks, Express global middleware, FastAPI/Flask dependencies, Supabase RLS, and public service-role keys; plus ownership/IDOR checks on authenticated handlers, Server Action and RSC loader auth, cron route protection, and hardcoded secret fallbacks. Middleware/global guards suppress only missing-auth findings; ownership checks still run. Static auth findings are labelled **medium confidence**.
+  - `access.js`, always-true RLS and storage policies, public storage buckets, routes that trust request-body `role`/`price`/`credits`/owner fields, signed webhooks without duplicate-event protection, and cross-checks of deduping webhook handlers against Prisma/SQL/Drizzle schema unique constraints on event ids.
+  - `firebase.js`, static Firebase Security Rules audit for Firestore and Storage. Reads `firestore.rules`, `storage.rules`, and custom paths referenced by `firebase.json` (including missing referenced files); expands simple helper functions, masks comments, and flags always-open rules, Firebase test-mode dates, sign-in-only rules, user-scoped paths without a `request.auth.uid` ownership check, and Firestore create/update rules with no field validation. The emulator and live deployed rules are not run.
+  - `static-security.js`, raw SQL string interpolation, `eval`/`new Function`/string timers/shell concatenation, SSRF from request-controlled URLs, weak password hashing, unbounded `DELETE`/`UPDATE`/`TRUNCATE` and empty-filter Prisma/Mongoose bulk calls, upload validation gaps and public-folder writes, dangerous HTML/XSS sinks, weakened Next.js/Vite build configs, and open redirects. Findings are filed under **Risky code & dependencies** (`code`).
+  - `hygiene.js`, live credentials in agent/MCP/editor configs, local SQLite dumps, OS junk files, and weak `.gitignore` coverage.
+  - `history.js`, secrets in `.git` loose objects, reflogs, and commit messages.
+  - `supply-chain.js`, lockfile parsing (npm, pnpm, yarn, bun), typosquat names, npm registry resolution checks, and OSV vulnerability advisories (offline/injectable for tests). Findings are filed under **Risky code & dependencies** (`code`) with `dep-` IDs; legacy `keys-` supply-chain IDs are migrated to `dep-` when reports are read.
+  - `database.js`, Prisma, SQL migration, and Drizzle parsers for foreign keys without covering indexes only. These findings are database hygiene, not security issues, and are labeled Hygiene in reports.
+  - `forms.js`, webhook signature/raw-body checks, `response.ok` checks on form `fetch` calls, ignored Supabase/Resend errors, empty catches, `<form>`/`fetch` targets with no matching API route, and leftover `localhost` URLs in production code.
+  - `dns.js`, SPF, DMARC, and MX record checks for the email domain behind a live site (pure classifiers + injected resolvers for tests). Skipped for IPs, localhost, reserved names, and shared hosting subdomains.
+  - `live.js`, live-site orchestration across six categories: auth probes, HTTPS/cookies, live secrets, exposure checks, forms, and DNS; reports risky code and database categories as **skipped** with honest reasons.
+  - `live-extras.js`, public exposure checks (security headers, API docs/Swagger, GraphQL introspection, debug endpoints, backup dumps, health payloads) plus CORS/rate-limit headers (`auth`) and source maps (`keys`).
+  - `compare.js`, fingerprints findings and compares a scan to the previous completed scan for the same target (`new` / `existing` / `resolved`).
+  - `utils.js`, shared helpers, `findingBase`, `normalizeFinding` (severity note, blast radius, 3-step playbook, Fix Prompt with the exact pre-edit guardrail, fingerprint), and severity sorting.
+  - `safe-fetch.js`, SSRF guard (public IPs only unless `NLEAKS_ALLOW_PRIVATE=true`), GET/HEAD/OPTIONS only, redirect re-validation, byte limits, timeouts, and a read-only user agent.
 
 ### What scans actually do
 
-**Live URL scans** only send read-only `GET`, `HEAD`, and `OPTIONS` requests. They never submit forms, never log in, and never write data. A form is checked by sending `OPTIONS` to its action URL (or a `GET` for GET forms) and reading the status — fields are never sent:
+**Live URL scans** only send read-only `GET`, `HEAD`, and `OPTIONS` requests. They never submit forms, never log in, and never write data. NLeaks is not a penetration test and never tries to exploit findings. A form is checked by sending `OPTIONS` to its action URL (or a `GET` for GET forms) and reading the status, fields are never sent:
 
 - Up to 16 common private-looking API paths are requested without credentials and inspected for real private data (emails, names, roles, orders, admin counters). No response values are stored in the report.
 - The homepage HTML, up to 14 same-site scripts, and up to 8 same-site stylesheets are scanned for secrets (10 MB total budget). Same-site login/signup links (up to 2) are loaded for cookie and form checks.
@@ -144,9 +148,9 @@ When a scan runs, NLeaks looks up the latest completed scan with the same target
 - Live-site findings never include actual values returned by your API.
 - Reports are only reachable at `/api/scans/:id` with a 96-bit random ID (`/^[A-Za-z0-9_-]{8,40}$/`).
 - Deliberately skipped or inaccessible checks are reported as **skipped** with a reason, and zero-finding scans that skipped checks are marked **CLEAR SO FAR** (never SHIP IT).
-- The **Copy redacted summary** action and `/api/scans/:id/summary` share only the verdict, severity counts, and coverage (`X/6`) — never the target URL, repo name, file paths, findings, or report ID.
+- The **Copy redacted summary** action and `/api/scans/:id/summary` share only the verdict, severity counts, and coverage (`X/6`), never the target URL, repo name, file paths, findings, or report ID.
 - **First-party visit pixel:** the app and the static waitlist page load a 1×1 GIF from `/api/pixel.gif`. It records the source (`app` or `waitlist`), a short page label (`home`, `scan`, `demo`, `waitlist`, or `other`), a timestamp, and an HMAC hash of the request IP. No raw IP addresses, cookies, or scan IDs are stored. View totals with `npm run stats`; disable recording with `NLEAKS_PIXEL=0`.
-- **Browser stats admin:** when `NLEAKS_STATS_TOKEN` is set, open `/admin` and enter the token to see aggregate page views, approximate unique visitors by source/page, and scan counts by status. The token is stored only in that browser tab's session and sent as a Bearer token to `GET /api/stats`; token-in-query URLs are rejected. Aggregate only — no targets, IPs, or report data.
+- **Browser stats admin:** when `NLEAKS_STATS_TOKEN` is set, open `/admin` and enter the token to see aggregate page views, approximate unique visitors by source/page, and scan counts by status. The token is stored only in that browser tab's session and sent as a Bearer token to `GET /api/stats`; token-in-query URLs are rejected. Aggregate only, no targets, IPs, or report data.
 
 ## API
 
@@ -158,7 +162,7 @@ When a scan runs, NLeaks looks up the latest completed scan with the same target
 | `GET` | `/api/scans/:id` | Scan status/progress while running; once complete includes `report`. Use `demo` for the sample report. |
 | `GET` | `/api/scans/:id/export.md` | Download the report as Markdown (attachment) |
 | `GET` | `/api/scans/:id/export.pdf` | Download a polished plain-English PDF handoff for a developer or AI coder (attachment) |
-| `GET` | `/api/scans/:id/summary` | Redacted shareable summary (verdict, counts, coverage only — no target, paths, findings, or report ID) |
+| `GET` | `/api/scans/:id/summary` | Redacted shareable summary (verdict, counts, coverage only, no target, paths, findings, or report ID) |
 | `GET` | `*` (non-API) | Serves the built SPA (`index.html`); missing files/assets return real 404s |
 
 Errors are JSON `{ "error": "plain-English message" }` with the appropriate status (`400` bad input, `404` missing, `429` rate limited with `Retry-After`, `503` queue full). The frontend polls `GET /api/scans/:id` every ~650 ms.
@@ -217,7 +221,7 @@ Each finding keeps the original fields plus the new ones:
   "fixCode": "…", "fixLanguage": "ts",
   "evidence": { "file": "…", "line": 12, "snippet": "…" },
   "confidence": "high",
-  "severityNote": "High — a serious breach or outage is likely if this ships. Fix it before launch.",
+  "severityNote": "High, a serious breach or outage is likely if this ships. Fix it before launch.",
   "blastRadius": "…",
   "playbook": ["step 1", "step 2", "step 3"],
   "fixPrompt": "Fix only this NLeaks finding. …",
@@ -284,7 +288,7 @@ NLEAKS.md           Complete standalone guide to what NLeaks does
 
 ## Honest limits
 
-Static checks are heuristics. A finding means "we did not see this guarded in the code we read" — confirm it before changing anything. Live probes only cover the paths and pages listed in [NLEAKS.md](./NLEAKS.md); a clean live scan is not a guarantee. Git-history checks only read loose objects and reflogs included in an uploaded `.zip`; packed history is reported, not unpacked. Lockfile CVEs come from OSV and only cover npm-ecosystem lockfiles. Firebase Security Rules are audited statically from the rules files in the repo — NLeaks does not run the Firebase emulator, fetch live deployed rules, check composite indexes, or audit Firebase Auth, App Check, Cloud Functions IAM, or app-specific payment logic. Complex or custom rule helpers may need a manual read. NLeaks is not a penetration test or a replacement for code review.
+Static checks are heuristics. A finding means "we did not see this guarded in the code we read", confirm it before changing anything. Live probes only cover the paths and pages listed in [NLEAKS.md](./NLEAKS.md); a clean live scan is not a guarantee. Git-history checks only read loose objects and reflogs included in an uploaded `.zip`; packed history is reported, not unpacked. Lockfile CVEs come from OSV and only cover npm-ecosystem lockfiles. Firebase Security Rules are audited statically from the rules files in the repo, NLeaks does not run the Firebase emulator, fetch live deployed rules, check composite indexes, or audit Firebase Auth, App Check, Cloud Functions IAM, or app-specific payment logic. Complex or custom rule helpers may need a manual read. Missing indexes is database hygiene, not a leak or security issue. NLeaks is not a penetration test or a replacement for code review.
 
 ## License
 

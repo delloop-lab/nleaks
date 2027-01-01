@@ -4,10 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f4efe4" />
-    <title>NLeaks — Find what’s leaking before launch day</title>
+    <title>NLeaks, self-hosted v0.1.0 available now, hosted beta waitlist open</title>
     <meta
       name="description"
-      content="You vibe-coded the app. NLeaks checks what got left behind — open APIs, leaked keys, missing auth, unsafe Firebase and database rules, risky generated code, and silent form failures — before launch day. Join the hosted beta waitlist or self-host v0.1.0 today."
+      content="You vibe-coded the app. NLeaks runs five read-only security checks plus one database-hygiene check for missing indexes. It finds open APIs, leaked keys, missing auth, unsafe Firebase rules, risky generated code, and silent form failures, then explains each fix in plain English. Self-hosted v0.1.0 is available now. The hosted beta is coming soon, and the waitlist is open."
     />
     <link rel="icon" type="image/png" href="./favico.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -16,17 +16,17 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600&display=swap"
       rel="stylesheet"
     />
-    <meta property="og:title" content="NLeaks — Find what’s leaking before launch day" />
+    <meta property="og:title" content="NLeaks, self-hosted v0.1.0 available now, hosted beta waitlist open" />
     <meta
       property="og:description"
-      content="You vibe-coded the app. NLeaks checks what got left behind — open APIs, leaked keys, missing auth, unsafe Firebase and database rules, risky generated code, and silent form failures. Join the hosted beta waitlist."
+      content="Five read-only security checks plus one database-hygiene check. Find open APIs, leaked keys, missing auth, risky code, and silent form failures in plain English. Self-hosted v0.1.0 is available now. The hosted beta is coming soon, and the waitlist is open."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://nleaks-waitlist.vercel.app/" />
     <meta property="og:image" content="https://nleaks-waitlist.vercel.app/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="NLeaks — Find what’s leaking before launch day." />
+    <meta property="og:image:alt" content="NLeaks pre-launch security and hygiene auditor, self-hosted v0.1.0 available now, hosted beta waitlist open." />
     <meta name="twitter:card" content="summary_large_image" />
     <style>
       :root {
@@ -420,11 +420,32 @@
       }
 
       .hero-lede {
-        margin: 0 0 30px;
+        margin: 0 0 14px;
         max-width: 54ch;
         font-size: 17.5px;
         line-height: 1.62;
         color: var(--ink-2);
+      }
+
+      .hero-status,
+      .hero-contact {
+        margin: 0 0 10px;
+        max-width: 54ch;
+        font-size: 14px;
+        line-height: 1.55;
+        color: var(--ink-2);
+      }
+
+      .hero-contact {
+        margin-bottom: 24px;
+        color: var(--muted);
+      }
+
+      .hero-status a,
+      .hero-contact a {
+        color: var(--teal-deep);
+        font-weight: 600;
+        text-underline-offset: 2px;
       }
 
       .hero-actions {
@@ -669,6 +690,14 @@
         color: var(--cream-muted);
       }
 
+      .prompt-box p.prompt-note {
+        margin-top: 10px;
+        padding-top: 9px;
+        border-top: 1px solid rgba(18, 181, 176, 0.18);
+        font-size: 11.5px;
+        color: var(--cream-faint);
+      }
+
       .prompt-box code {
         font-family: var(--font-mono);
         font-size: 0.9em;
@@ -765,6 +794,17 @@
         color: var(--ink-2);
       }
 
+      .checks-note {
+        margin: -22px 0 28px;
+        padding: 12px 16px;
+        border-left: 3px solid var(--teal-deep);
+        border-radius: 0 10px 10px 0;
+        background: rgba(18, 181, 176, 0.075);
+        font-size: 13.5px;
+        line-height: 1.55;
+        color: var(--ink-2);
+      }
+
       /* Checks */
 
       .checks {
@@ -826,6 +866,22 @@
         font-weight: 700;
         letter-spacing: -0.015em;
         color: var(--ink);
+      }
+
+      .check-kind {
+        display: inline-block;
+        margin-left: 7px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(78, 93, 190, 0.13);
+        color: #3f4b9a;
+        font-family: var(--font-mono);
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        line-height: 1.5;
+        text-transform: uppercase;
+        vertical-align: middle;
       }
 
       .check-card p {
@@ -1528,7 +1584,7 @@
   <body>
     <header class="site-header">
       <div class="container header-inner">
-        <a class="brand" href="#top" aria-label="NLeaks home — beta">
+        <a class="brand" href="#top" aria-label="NLeaks home, beta">
           <img src="./logo.png" alt="NLeaks" class="brand-logo" width="1655" height="608" />
           <span class="beta-badge">BETA</span>
         </a>
@@ -1566,11 +1622,20 @@
       <section class="hero">
         <div class="container hero-grid">
           <div class="hero-copy">
-            <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Hosted beta · Waitlist open</p>
+            <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Hosted beta waitlist open · Coming soon</p>
             <h1>Find what’s leaking <em>before</em> launch day.</h1>
             <p class="hero-lede">
-              You vibe-coded the app. NLeaks checks what got left behind — open APIs, leaked keys, missing auth,
-              unsafe generated code, and silent form failures — before real users find them.
+              You vibe-coded the app. NLeaks runs five read-only security checks plus one database-hygiene check for
+              missing indexes. It finds what got left behind: open APIs, leaked keys, missing auth, unsafe generated
+              code, and silent form failures. Every finding is explained in plain English with evidence and a suggested
+              fix. Live checks send GET, HEAD, and OPTIONS only, and NLeaks is not a penetration test.
+            </p>
+            <p class="hero-status">
+              Self-hosted v0.1.0 is available now. The hosted beta is coming soon, and the waitlist is open.
+            </p>
+            <p class="hero-contact">
+              Prefer email? Want an early hosted-beta invite? Write to
+              <a href="mailto:lou@novitagroup.com">lou@novitagroup.com</a>.
             </p>
 
             <div class="hero-actions">
@@ -1602,16 +1667,17 @@
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
                   <path d="m9 12 2 2 4-4" />
                 </svg>
-                Read-only live checks
+                Read-only live checks: GET, HEAD, and OPTIONS only
               </span>
+              <span>Not a penetration test</span>
               <span>Secrets masked</span>
-              <span>No SDK to add</span>
+              <span>Self-hosted v0.1.0 available now</span>
             </p>
 
             <div class="hero-proof" aria-label="NLeaks at a glance">
               <div class="proof-item">
-                <strong>6</strong>
-                <span>audit categories</span>
+                <strong>5 + 1</strong>
+                <span>security + hygiene checks</span>
               </div>
               <div class="proof-item">
                 <strong>3</strong>
@@ -1622,8 +1688,8 @@
                 <span>code changes needed</span>
               </div>
               <div class="proof-item">
-                <strong>100%</strong>
-                <span>read-only live checks</span>
+                <strong>Now</strong>
+                <span>self-hosted v0.1.0</span>
               </div>
             </div>
           </div>
@@ -1662,14 +1728,14 @@
                   <span class="severity severity-medium">Medium</span>
                   <div>
                     <strong>orders.user_id is missing an index</strong>
-                    <span>Missing indexes · Prisma</span>
+                    <span>Hygiene · Missing indexes · Prisma</span>
                   </div>
                 </li>
               </ul>
 
               <div class="prompt-box">
                 <div class="prompt-head">
-                  <span>Fix prompt · ready to copy</span>
+                  <span>Fix prompt · scoped starting point</span>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect x="9" y="9" width="11" height="11" rx="2" />
                     <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
@@ -1679,10 +1745,11 @@
                   Fix only the exposed key in <code>src/lib/openai.ts</code>. Move it to a server-only environment
                   variable and rotate the key. Verify the bundle no longer contains it.
                 </p>
+                <p class="prompt-note">Starting point only. Review the diff and run your tests before shipping.</p>
               </div>
 
               <div class="preview-foot">
-                <span>16 findings · 6 checks</span>
+                <span>16 findings · 5 security + 1 hygiene</span>
                 <span>Illustrative preview</span>
               </div>
             </div>
@@ -1709,14 +1776,20 @@
         <div class="container">
           <div class="section-head">
             <div>
-              <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>01 — What NLeaks checks</p>
-              <h2 class="display">AI shipped the app.<br /><em>NLeaks checks what it missed.</em></h2>
+              <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>01 · What NLeaks checks</p>
+              <h2 class="display">Five security checks.<br /><em>One database-hygiene check.</em></h2>
             </div>
             <p class="section-lede">
-              Six focused audit categories catch the things that look fine in a demo — and cause very bad days in
-              production. Every finding comes with evidence and a fix.
+              Five read-only security checks plus one database-hygiene check for missing indexes. Missing indexes is not
+              a leak or security issue, just a query that gets painful as data grows. Every finding comes with evidence
+              and a suggested fix.
             </p>
           </div>
+
+          <p class="checks-note">
+            Live checks only send GET, HEAD, and OPTIONS. They never log in, submit forms, or exploit findings, and NLeaks
+            is not a penetration test.
+          </p>
 
           <div class="checks-grid">
             <article class="check-card">
@@ -1798,10 +1871,10 @@
                 </span>
                 <span class="check-number">05</span>
               </div>
-              <h3>Missing indexes</h3>
+              <h3>Missing indexes <span class="check-kind">Hygiene</span></h3>
               <p>
-                Foreign keys without covering indexes in Prisma, SQL migrations, and Drizzle. Fine at 50 rows; painful
-                when launch traffic actually shows up.
+                Database hygiene, not a leak or security issue. Foreign keys without covering indexes in Prisma, SQL
+                migrations, and Drizzle. Fine at 50 rows, painful when launch traffic actually shows up.
               </p>
             </article>
 
@@ -1829,10 +1902,10 @@
         <div class="container">
           <div class="how-head">
             <div>
-              <p class="eyebrow eyebrow-dark"><span class="eyebrow-dot" aria-hidden="true"></span>02 — How it works</p>
+              <p class="eyebrow eyebrow-dark"><span class="eyebrow-dot" aria-hidden="true"></span>02 · How it works</p>
               <h2 class="display on-dark">Point. Wait. <em>Fix.</em></h2>
             </div>
-            <img src="./long_logo.png" alt="NLeaks — pre-launch auditor" class="how-logo" width="1728" height="576" />
+            <img src="./long_logo.png" alt="NLeaks pre-launch auditor" class="how-logo" width="1728" height="576" />
           </div>
 
           <ol class="steps">
@@ -1854,10 +1927,11 @@
             </li>
             <li class="step">
               <span class="step-num">03</span>
-              <h3>Copy the Fix Prompt</h3>
+              <h3>Copy the Fix Prompt, then review and test</h3>
               <p>
-                Every finding includes what broke, why it matters, three remediation steps, a code fix, and a scoped
-                prompt for Cursor, Claude Code, or OpenCode.
+                Every finding includes what broke, why it matters, three remediation steps, a suggested code fix, and a
+                scoped Fix Prompt for Cursor, Claude Code, or OpenCode. It is a starting point, not an automatic fix:
+                review the diff and run your tests.
               </p>
             </li>
           </ol>
@@ -1877,7 +1951,7 @@
             </li>
             <li>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
-              Copy-ready Fix Prompt
+              Scoped Fix Prompt, review and test
             </li>
             <li>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
@@ -1887,7 +1961,7 @@
 
           <p class="how-note">
             <strong>Live scans see what’s public. Repo and .zip scans read what’s inside.</strong> Run both for the full
-            picture. Skipped or partial checks are shown explicitly — zero findings on a repo scan says
+            picture. Skipped or partial checks are shown explicitly: zero findings on a repo scan says
             <strong>CLEAR SO FAR</strong>, not “guaranteed safe”.
           </p>
         </div>
@@ -1897,12 +1971,12 @@
         <div class="container">
           <div class="section-head">
             <div>
-              <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>03 — Honest by design</p>
+              <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>03 · Honest by design</p>
               <h2 class="display">Boring where it counts.<br /><em>Honest about the rest.</em></h2>
             </div>
             <p class="section-lede">
               A scanner you point at your launch has to be careful and straight with you. Here’s exactly what NLeaks
-              does — and what it can’t.
+              does, and what it can’t.
             </p>
           </div>
 
@@ -1918,7 +1992,7 @@
               <ul class="ticks">
                 <li>
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
-                  <span>Read-only live checks — GET, HEAD, and OPTIONS only. Never a login, form submit, or write.</span>
+                  <span>Read-only live checks: GET, HEAD, and OPTIONS only. Never a login, form submit, or write, and never an exploit attempt. Not a penetration test.</span>
                 </li>
                 <li>
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6" /></svg>
@@ -1961,7 +2035,7 @@
                 </li>
                 <li>
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-                  <span>Static checks are heuristics — NLeaks shows the file, line, or response behind every finding. Firebase Firestore and Storage rules are checked statically; the emulator and live deployed rules are not run.</span>
+                  <span>Static checks are heuristics. NLeaks shows the file, line, or response behind every finding. Firebase Firestore and Storage rules are checked statically; the emulator and live deployed rules are not run.</span>
                 </li>
                 <li>
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -1969,7 +2043,7 @@
                 </li>
                 <li>
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-                  <span>The hosted version is not live yet. Join the waitlist, or self-host v0.1.0 now.</span>
+                  <span>The hosted beta is coming soon, and the waitlist is open. Self-hosted v0.1.0 is available now.</span>
                 </li>
               </ul>
             </article>
@@ -1999,11 +2073,11 @@
       <section class="section faq" id="faq">
         <div class="container faq-grid">
           <div class="faq-intro">
-            <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>04 — FAQ</p>
+            <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>04 · FAQ</p>
             <h2 class="display">Good questions.<br /><em>Straight answers.</em></h2>
             <p>
-              Still unsure whether NLeaks fits your launch? Join the waitlist or dig into the self-hosted release — no
-              sales call required.
+              Still unsure whether NLeaks fits your launch? Join the hosted beta waitlist or dig into the self-hosted
+              release. No sales call required.
             </p>
           </div>
 
@@ -2012,8 +2086,8 @@
               <summary>Does NLeaks have an API?</summary>
               <p>
                 The self-hosted v0.1.0 release includes a JSON API for creating scans, checking status, fetching
-                reports, and exporting Markdown. A public hosted API isn’t live yet —
-                <a href="https://tally.so/r/Z9l96v" target="_blank" rel="noopener noreferrer">join the hosted beta waitlist</a>
+                reports, and exporting Markdown. A public hosted API isn’t live yet. The hosted beta is coming soon, and
+                the waitlist is open. <a href="https://tally.so/r/Z9l96v" target="_blank" rel="noopener noreferrer">Join the hosted beta waitlist</a>
                 to hear when it opens.
               </p>
             </details>
@@ -2023,7 +2097,7 @@
               <p>
                 Not yet. Self-hosted v0.1.0 is available on
                 <a href="https://github.com/delloop-lab/nleaks/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer">GitHub</a>
-                today, and the hosted beta is next. Waitlist members hear first.
+                now. The hosted beta is coming soon, and the waitlist is open. Waitlist members hear first.
               </p>
             </details>
 
@@ -2041,7 +2115,7 @@
                 Yes. Repo and .zip scans read <code>firestore.rules</code> and <code>storage.rules</code> (plus custom
                 paths referenced by <code>firebase.json</code>) and flag always-open rules, leftover test-mode dates,
                 sign-in-only rules, missing ownership checks, and Firestore writes with no field validation. It is a
-                static read — the Firebase emulator and live deployed rules are not run.
+                static read: the Firebase emulator and live deployed rules are not run.
               </p>
             </details>
 
@@ -2049,8 +2123,8 @@
               <summary>Can I use NLeaks commercially?</summary>
               <p>
                 The public v0.1.0 release is under the PolyForm Noncommercial License 1.0.0, so personal, educational,
-                research, and other noncommercial use is welcome. Commercial use — including offering NLeaks as a paid
-                hosted service, bundling it into commercial products, or redistributing it for commercial gain —
+                research, and other noncommercial use is welcome. Commercial use, including offering NLeaks as a paid
+                hosted service, bundling it into commercial products, or redistributing it for commercial gain,
                 requires separate written permission. Email
                 <a href="mailto:lou@novitagroup.com">lou@novitagroup.com</a> to discuss licensing, partnerships, or
                 enterprise deployment.
@@ -2060,9 +2134,10 @@
             <details class="faq-item">
               <summary>Is this a penetration test?</summary>
               <p>
-                No. NLeaks catches common pre-launch leaks and hygiene gaps, with evidence and a fix for every finding.
-                It isn’t a guarantee that your app can’t be broken — read the
-                <a href="#trust">safety &amp; limits</a> for the honest details.
+                No. NLeaks runs read-only checks, and live scans only send GET, HEAD, and OPTIONS. It catches common
+                pre-launch leaks and one database-hygiene check for missing indexes, with evidence and a suggested fix
+                for every finding. It isn’t a guarantee that your app can’t be broken, and it does not try to exploit
+                findings. Read the <a href="#trust">safety &amp; limits</a> for the honest details.
               </p>
             </details>
           </div>
@@ -2072,11 +2147,11 @@
       <section class="cta-band" aria-labelledby="cta-title">
         <div class="container cta-inner">
           <div>
-            <p class="eyebrow eyebrow-dark"><span class="eyebrow-dot" aria-hidden="true"></span>Hosted beta · Early access</p>
+            <p class="eyebrow eyebrow-dark"><span class="eyebrow-dot" aria-hidden="true"></span>Hosted beta waitlist open · Coming soon</p>
             <h2 class="display" id="cta-title">Launch day is stressful enough.<br /><em>Know what’s leaking first.</em></h2>
             <p>
-              Join the waitlist and be first in line when hosted NLeaks opens. Want to run it today? The self-hosted
-              v0.1.0 release is live on GitHub.
+              The hosted beta is coming soon. Join the waitlist to be first in line when it opens. Want to run it today?
+              Self-hosted v0.1.0 is available now on GitHub.
             </p>
           </div>
 
@@ -2101,6 +2176,10 @@
             >
               View v0.1.0 on GitHub
             </a>
+            <p class="cta-small">
+              Prefer email? Want an early hosted-beta invite? Write to
+              <a href="mailto:lou@novitagroup.com">lou@novitagroup.com</a>.
+            </p>
             <p class="cta-small">Just early-access updates. No spam.</p>
           </div>
         </div>
@@ -2111,10 +2190,11 @@
       <div class="container">
         <div class="footer-main">
           <div class="footer-brand">
-            <img src="./long_logo.png" alt="NLeaks — pre-launch auditor" class="footer-logo" width="1728" height="576" />
+            <img src="./long_logo.png" alt="NLeaks pre-launch auditor" class="footer-logo" width="1728" height="576" />
             <p>
-              Pre-launch security and hygiene checks for vibe-coded apps. Self-hosted v0.1.0 is available now; the
-              hosted beta is coming soon.
+              Pre-launch security and hygiene checks for vibe-coded apps. Five read-only security checks plus one
+              database-hygiene check. Self-hosted v0.1.0 is available now. The hosted beta is coming soon, and the
+              waitlist is open.
             </p>
           </div>
 
@@ -2138,7 +2218,7 @@
 
         <div class="footer-legal">
           <span>© 2026 The Novita Group Pty Ltd. · Built for solo builders.</span>
-          <span>PolyForm Noncommercial 1.0.0 · Hosted beta waitlist open</span>
+          <span>PolyForm Noncommercial 1.0.0 · Hosted beta waitlist open, coming soon</span>
           <span>Enquiries: <a href="mailto:lou@novitagroup.com">lou@novitagroup.com</a></span>
         </div>
       </div>

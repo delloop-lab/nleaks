@@ -14,7 +14,7 @@
     "url": "https://github.com/delloop-lab/nleaks/issues"
   },
   "homepage": "https://github.com/delloop-lab/nleaks#readme",
-  "description": "NLeaks — the dead-simple pre-launch security and hygiene auditor for solo builders. Find broken access controls, leaked keys and history secrets, public exposure, risky code and dependencies, missing database indexes, and silent forms, webhooks or email failures before launch day.",
+  "description": "NLeaks, the dead-simple pre-launch security and hygiene auditor for solo builders. Find broken access controls, leaked keys and history secrets, public exposure, risky code and dependencies, missing database indexes, and silent forms, webhooks or email failures before launch day.",
   "scripts": {
     "dev": "concurrently -k -n api,web -c yellow,cyan \"node --watch server/index.js\" \"vite\"",
     "dev:api": "node --watch server/index.js",
